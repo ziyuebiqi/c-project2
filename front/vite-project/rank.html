@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>专项练习排行榜 · C语言AI小助手</title>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Microsoft Yahei",sans-serif; }
+    body { min-height:100vh; color:#e5e7eb; overflow-x:hidden;
+        background-color:#070b14;
+        background-image:
+            radial-gradient(ellipse 55% 50% at 12% 15%, rgba(124,58,237,.28), transparent 60%),
+            radial-gradient(ellipse 45% 40% at 88% 85%, rgba(34,211,238,.12), transparent 60%),
+            radial-gradient(ellipse 40% 35% at 75% 8%, rgba(168,85,247,.18), transparent 55%),
+            linear-gradient(160deg,#0b1020 0%,#070b14 55%,#0e0a1c 100%);
+        background-attachment:fixed; }
+    ::-webkit-scrollbar { width:6px; }
+    ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.12); border-radius:6px; }
+    .bg-grid { position:fixed; inset:0; z-index:0; pointer-events:none;
+        background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+        background-size:56px 56px; mask-image:radial-gradient(ellipse 75% 65% at 50% 20%,black 20%,transparent 80%);
+        -webkit-mask-image:radial-gradient(ellipse 75% 65% at 50% 20%,black 20%,transparent 80%); }
+    .orb { position:fixed; border-radius:50%; filter:blur(90px); z-index:0; pointer-events:none; }
+    .orb1 { width:420px; height:420px; top:-120px; left:-100px; background:rgba(139,92,246,.26); }
+    .orb2 { width:360px; height:360px; bottom:-140px; right:-80px; background:rgba(34,211,238,.13); }
+    .page { position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:24px 28px 70px; }
+
+    .nav { position:sticky; top:18px; z-index:50; display:flex; align-items:center; justify-content:space-between;
+        padding:13px 14px 13px 20px; margin-bottom:26px; border-radius:999px;
+        background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09);
+        backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 40px rgba(0,0,0,.35); }
+    .nav a { text-decoration:none; font-size:14px; transition:all .25s; }
+    .back { color:rgba(203,213,225,.8); padding:8px 16px; border-radius:999px; border:1px solid transparent; }
+    .back:hover { color:#fff; background:rgba(255,255,255,.08); }
+    .nav-title { font-size:15px; font-weight:600; letter-spacing:3px; color:#fff;
+        background:linear-gradient(90deg,#22d3ee,#a855f7); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+    .nav-link { color:#06121f; font-weight:600; padding:9px 20px; border-radius:999px; background:linear-gradient(135deg,#22d3ee,#8b5cf6); }
+    .nav-link:hover { filter:brightness(1.15); }
+    .nav-right { display:flex; align-items:center; gap:10px; }
+    .user-chip { font-size:12.5px; color:#cbd5e1; padding:8px 14px; border-radius:999px;
+        background:rgba(139,92,246,.1); border:1px solid rgba(139,92,246,.28); cursor:pointer; }
+    .user-chip:hover { color:#fff; background:rgba(139,92,246,.2); }
+
+    /* Hero */
+    .hero { padding:34px 38px; margin-bottom:20px; border-radius:26px; position:relative; overflow:hidden;
+        background:rgba(13,18,34,.6); border:1px solid rgba(255,255,255,.09); backdrop-filter:blur(24px);
+        box-shadow:0 0 0 1px rgba(139,92,246,.14),0 0 50px rgba(124,58,237,.18),0 20px 60px rgba(0,0,0,.45); }
+    .hero::before { content:""; position:absolute; top:-60%; left:-20%; width:60%; height:220%;
+        background:linear-gradient(115deg,rgba(34,211,238,.1),transparent 55%); transform:rotate(12deg); }
+    .hero > * { position:relative; z-index:1; }
+    .badge { display:inline-block; font-size:11px; letter-spacing:3px; font-weight:600; color:#7dd3fc;
+        padding:6px 14px; border-radius:999px; margin-bottom:14px; background:rgba(34,211,238,.1); border:1px solid rgba(34,211,238,.3); }
+    .hero h1 { font-size:34px; color:#fff; margin-bottom:8px;
+        background:linear-gradient(120deg,#fff 30%,#a855f7 70%,#22d3ee 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+    .hero p { font-size:14px; line-height:1.8; color:rgba(148,163,184,.9); max-width:720px; }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:24px; }
+    .stat { padding:14px 18px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07); }
+    .stat b { display:block; font-size:24px; color:#fff; }
+    .stat span { font-size:12px; color:rgba(148,163,184,.85); }
+
+    /* 领奖台 */
+    .podium { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; align-items:end; margin:28px 0 26px; }
+    .pod { position:relative; padding:24px 18px 20px; border-radius:20px; text-align:center; overflow:hidden;
+        background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09); transition:transform .3s; }
+    .pod:hover { transform:translateY(-5px); }
+    .pod::before { content:""; position:absolute; inset:0 0 auto 0; height:3px; background:var(--c); }
+    .pod.first { padding-top:34px; background:linear-gradient(160deg,rgba(251,191,36,.12),rgba(255,255,255,.04)); border-color:rgba(251,191,36,.3); }
+    .pod.second { background:linear-gradient(160deg,rgba(148,163,184,.12),rgba(255,255,255,.04)); }
+    .pod.third { background:linear-gradient(160deg,rgba(251,146,60,.1),rgba(255,255,255,.04)); }
+    .pod .medal { font-size:34px; margin-bottom:8px; }
+    .pod .avatar { font-size:26px; margin-bottom:6px; }
+    .pod .name { font-size:15px; font-weight:700; color:#fff; margin-bottom:4px; }
+    .pod .lv { font-size:11px; color:var(--c); margin-bottom:12px; }
+    .pod .score { font-size:26px; font-weight:800; color:var(--c); }
+    .pod .score small { font-size:11px; color:rgba(148,163,184,.7); font-weight:400; }
+    .pod .meta { font-size:11.5px; color:rgba(148,163,184,.8); margin-top:8px; }
+    .rank-num { position:absolute; top:10px; left:14px; font-size:12px; font-weight:700; color:var(--c); }
+
+    /* 榜单表格 */
+    .panel { border-radius:22px; overflow:hidden; background:rgba(13,18,34,.62); border:1px solid rgba(255,255,255,.09);
+        backdrop-filter:blur(20px); box-shadow:0 16px 44px rgba(0,0,0,.35); }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:20px 24px; border-bottom:1px solid rgba(255,255,255,.08); flex-wrap:wrap; }
+    .panel-head h2 { font-size:17px; color:#fff; }
+    .sorts { display:flex; gap:7px; }
+    .sort-btn { font-size:12.5px; padding:8px 15px; border-radius:999px; cursor:pointer; color:rgba(203,213,225,.75);
+        background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); transition:all .2s; }
+    .sort-btn:hover { color:#fff; background:rgba(255,255,255,.1); }
+    .sort-btn.on { color:#06121f; font-weight:700; background:linear-gradient(135deg,#22d3ee,#8b5cf6); border-color:transparent; }
+    table { width:100%; border-collapse:collapse; }
+    th { text-align:left; font-size:11.5px; letter-spacing:1px; color:rgba(148,163,184,.7); font-weight:500; padding:14px 20px; background:rgba(255,255,255,.025); }
+    td { padding:14px 20px; font-size:13.5px; border-top:1px solid rgba(255,255,255,.055); color:rgba(226,232,240,.88); }
+    tr.me td { background:rgba(139,92,246,.1) !important; color:#fff; }
+    tr:hover td { background:rgba(255,255,255,.035); }
+    .rk { font-weight:800; font-size:15px; color:rgba(203,213,225,.7); width:54px; }
+    tr:nth-child(2) .rk { color:#fbbf24; } tr:nth-child(3) .rk { color:#cbd5e1; } tr:nth-child(4) .rk { color:#fb923c; }
+    .who { display:flex; align-items:center; gap:10px; }
+    .who .av { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px;
+        background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); }
+    .who b { display:block; font-size:13.5px; color:#fff; }
+    .who small { font-size:11px; color:rgba(148,163,184,.65); }
+    .badge-lv { font-size:11px; padding:4px 10px; border-radius:999px; color:#c4b5fd; background:rgba(139,92,246,.12); border:1px solid rgba(139,92,246,.28); white-space:nowrap; }
+    .acc-bar { display:flex; align-items:center; gap:8px; }
+    .acc-bar .bar { width:80px; height:6px; border-radius:6px; background:rgba(255,255,255,.08); overflow:hidden; }
+    .acc-bar .bar i { display:block; height:100%; background:linear-gradient(90deg,#22d3ee,#34d399); }
+    .empty { padding:60px 20px; text-align:center; color:rgba(148,163,184,.8); }
+    .empty .big { font-size:46px; margin-bottom:14px; }
+    .empty p { font-size:13.5px; line-height:1.9; margin-bottom:18px; }
+    .btn { display:inline-block; cursor:pointer; text-decoration:none; font-size:13.5px; font-weight:600; padding:11px 24px; border-radius:999px; transition:all .25s; border:none; }
+    .btn-primary { color:#06121f; background:linear-gradient(135deg,#22d3ee,#8b5cf6); box-shadow:0 0 20px rgba(34,211,238,.3); }
+    .btn-primary:hover { transform:translateY(-2px); }
+    .source { text-align:center; font-size:11.5px; color:rgba(148,163,184,.55); margin-top:18px; }
+    @media(max-width:900px){ .stats{grid-template-columns:repeat(2,1fr);} .podium{grid-template-columns:1fr;align-items:stretch;} .pod.first{padding-top:24px;}
+        table{display:block;overflow-x:auto;} .page{padding:18px 14px 50px;} .nav-title{display:none;} }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div><div class="orb orb1"></div><div class="orb orb2"></div>
+<div class="page">
+    <header class="nav">
+        <a class="back" href="index.html">⬅ 返回助手</a>
+        <span class="nav-title">专 项 练 习 排 行 榜</span>
+        <span class="nav-right">
+            <span class="user-chip" id="userChip" title="点击退出登录">👤 未登录</span>
+            <a class="nav-link" href="practice.html">🎯 去练习</a>
+        </span>
+    </header>
+
+    <section class="hero">
+        <span class="badge">LEADERBOARD · 以题会友</span>
+        <h1>排行榜 · 看谁把 C 练得最扎实</h1>
+        <p>综合分 = 正确率（70%）+ 题目覆盖度（30%）。做得多不如做得准，做得准也要做得多——两个都抓，才是真本事。成绩来自专项练习的实时作答记录。</p>
+        <div class="stats">
+            <div class="stat"><b id="stUsers">0</b><span>上榜学员</span></div>
+            <div class="stat"><b id="stQuestions">57</b><span>内置精编题</span></div>
+            <div class="stat"><b id="stTopics">19</b><span>知识点小块</span></div>
+            <div class="stat"><b id="stOnline">—</b><span>数据模式</span></div>
+        </div>
+    </section>
+
+    <div id="podiumWrap"><div class="podium" id="podium"></div></div>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>🏅 完整榜单 <span id="sortLabel" style="font-size:12px;color:rgba(148,163,184,.65);font-weight:400"></span></h2>
+            <div class="sorts">
+                <button class="sort-btn on" data-sort="score">综合分</button>
+                <button class="sort-btn" data-sort="accuracy">正确率</button>
+                <button class="sort-btn" data-sort="count">做题数</button>
+            </div>
+        </div>
+        <div id="tableWrap"></div>
+    </section>
+    <p class="source" id="sourceNote"></p>
+</div>
+
+<script src="user-api.js"></script>
+<script>
+(function(){
+    var $ = function(id){ return document.getElementById(id); };
+    var user = window.UserAPI.getUser();
+    var sort = 'score';
+
+    // 用户 chip
+    var chip = $('userChip');
+    if (user) {
+        chip.textContent = (user.avatar || '👤') + ' ' + (user.nickname || '学员') + ' ✕';
+        chip.title = '点击退出登录';
+        chip.onclick = function(){
+            if (confirm('确定退出登录吗？')) { window.UserAPI.logout(); location.reload(); }
+        };
+    } else {
+        chip.textContent = '👤 未登录 · 点击登录';
+        chip.onclick = function(){ location.href = 'login.html?redirect=' + encodeURIComponent('rank.html'); };
+    }
+
+    function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    function renderPodium(list){
+        var order = [list[1], list[0], list[2]];  // 视觉顺序：2 - 1 - 3
+        var colors = ['#cbd5e1','#fbbf24','#fb923c'];
+        var medals = ['🥈','🥇','🥉'];
+        $('podium').innerHTML = order.map(function(x, idx){
+            if (!x) return '<div></div>';
+            var realRank = idx === 1 ? 1 : (idx === 0 ? 2 : 3);
+            var c = colors[idx];
+            return '<div class="pod ' + (realRank===1?'first':realRank===2?'second':'third') + '" style="--c:'+c+'">' +
+                '<span class="rank-num">NO.' + realRank + '</span>' +
+                '<div class="medal">' + medals[idx] + '</div>' +
+                '<div class="avatar">' + (x.avatar||'🧑‍💻') + '</div>' +
+                '<div class="name">' + esc(x.nickname) + '</div>' +
+                '<div class="lv">' + (x.levelIcon||'') + ' ' + esc(x.level||'学员') + '</div>' +
+                '<div class="score">' + (sort==='accuracy' ? x.accuracy+'<small>%</small>' : sort==='count' ? x.answered : x.score) + '</div>' +
+                '<div class="meta">' + x.answered + ' 题 · 正确率 ' + x.accuracy + '% · ' + x.topics + ' 个知识点</div>' +
+                '</div>';
+        }).join('');
+    }
+
+    function renderTable(data){
+        var list = data.list;
+        $('stUsers').textContent = data.totalUsers;
+        $('stOnline').textContent = data.online ? '云端共享' : '本机模式';
+        $('sourceNote').textContent = data.online
+            ? '数据来源：本机服务端共享榜单（启动 server 服务后多用户可见）'
+            : '当前后端未启动，正在显示本机榜单。启动 server/index.js 或 server-ollama.js 即可开启多用户共享。';
+        $('sortLabel').textContent = data.totalUsers ? '· ' + data.totalUsers + ' 人上榜' : '';
+
+        if (!list.length) {
+            $('podiumWrap').style.display = 'none';
+            $('tableWrap').innerHTML = '<div class="empty"><div class="big">🏁</div><p>榜单还是空的，成为第一个上榜的人吧！<br>登录后完成任意一道专项练习，成绩就会自动出现在这里。</p>' +
+                '<a class="btn btn-primary" href="practice.html">🎯 去练第一题</a></div>';
+            return;
+        }
+        $('podiumWrap').style.display = 'block';
+        renderPodium(list);
+        var main = sort==='accuracy' ? '正确率' : sort==='count' ? '做题数' : '综合分';
+        $('tableWrap').innerHTML = '<table><thead><tr><th>排名</th><th>学员</th><th>称号</th><th>' + main + '</th><th>做题 / 正确</th><th>正确率</th><th>知识点</th><th>最近活跃</th></tr></thead><tbody>' +
+            list.map(function(x){
+                var val = sort==='accuracy' ? x.accuracy+'%' : sort==='count' ? x.answered : x.score;
+                var date = x.lastActive ? new Date(x.lastActive).toLocaleDateString('zh-CN') : '—';
+                return '<tr class="' + (user && x.id===user.id ? 'me' : '') + '">' +
+                    '<td class="rk">' + x.rank + '</td>' +
+                    '<td><div class="who"><span class="av">' + (x.avatar||'🧑‍💻') + '</span><span><b>' + esc(x.nickname) + (user && x.id===user.id ? ' <span style="font-size:10px;color:#c4b5fd">（我）</span>' : '') + '</b><small>' + (x.local?'本机记录':'已同步') + '</small></span></div></td>' +
+                    '<td><span class="badge-lv">' + (x.levelIcon||'') + ' ' + esc(x.level||'学员') + '</span></td>' +
+                    '<td><b style="color:#fff;font-size:15px">' + val + '</b></td>' +
+                    '<td>' + x.answered + ' / ' + x.correct + '</td>' +
+                    '<td><div class="acc-bar"><div class="bar"><i style="width:' + x.accuracy + '%"></i></div>' + x.accuracy + '%</div></td>' +
+                    '<td>' + x.topics + ' / 19</td>' +
+                    '<td>' + date + '</td>' +
+                    '</tr>';
+            }).join('') + '</tbody></table>';
+    }
+
+    async function load(){
+        var data = await window.UserAPI.leaderboard(sort, user);
+        renderTable(data);
+    }
+    document.querySelectorAll('.sort-btn').forEach(function(btn){
+        btn.addEventListener('click', function(){
+            document.querySelectorAll('.sort-btn').forEach(function(x){ x.classList.remove('on'); });
+            btn.classList.add('on');
+            sort = btn.dataset.sort;
+            load();
+        });
+    });
+    load();
+})();
+</script>
+</body>
+</html>
