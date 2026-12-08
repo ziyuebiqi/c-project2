@@ -54,6 +54,13 @@
         background: linear-gradient(135deg, #22d3ee, #8b5cf6);
         box-shadow: 0 0 18px rgba(34,211,238,0.35), 0 0 30px rgba(139,92,246,0.25); }
     .nav-link:hover { filter: brightness(1.15); transform: translateY(-1px); }
+    .nav-right { display:flex; align-items:center; gap:10px; }
+    .user-chip { font-size:12.5px; color:#cbd5e1; padding:8px 14px; border-radius:999px; cursor:pointer;
+        background:rgba(139,92,246,.1); border:1px solid rgba(139,92,246,.28); }
+    .user-chip:hover { color:#fff; background:rgba(139,92,246,.2); }
+    .rank-hint { margin-top:16px; padding:11px 16px; border-radius:12px; font-size:12.5px;
+        color:rgba(203,213,225,.85); background:rgba(34,211,238,.05); border:1px solid rgba(34,211,238,.14); }
+    .rank-hint a { text-decoration:none; }
 
     /* ===== Hero ===== */
     .hero {
@@ -217,7 +224,10 @@
     <header class="nav">
         <a class="back" href="first.html">⬅ 功能介绍</a>
         <span class="nav-title">C 语 言 专 项 练 习</span>
-        <a class="nav-link" href="index.html">回到助手 →</a>
+        <span class="nav-right">
+            <span class="user-chip" id="userChip"></span>
+            <a class="nav-link" href="rank.html">🏆 排行榜</a>
+        </span>
     </header>
 
     <!-- ============ 列表视图 ============ -->
@@ -243,6 +253,8 @@
         </section>
 
         <div id="groups"></div>
+
+        <div class="rank-hint" id="rankHint"></div>
 
         <p class="foot-note">题目与进度均保存在本机浏览器，不上传云端 · 快捷键：Ctrl / ⌘ + Enter 提交答案<br>
         想让 AI 现场出更多题？到主界面「生成专属题目」模块选择对应知识点即可。</p>
@@ -270,6 +282,7 @@
 </div>
 
 <script src="practice-data.js"></script>
+<script src="user-api.js"></script>
 <script src="practice.js"></script>
 </body>
 </html>
