@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>代码可视化解析 · C语言AI小助手</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft Yahei", sans-serif; }
+    body {
+        min-height: 100vh; color: #e5e7eb; overflow-x: hidden;
+        background-color: #070b14;
+        background-image:
+            radial-gradient(ellipse 55% 50% at 12% 15%, rgba(124,58,237,0.28), transparent 60%),
+            radial-gradient(ellipse 45% 40% at 88% 85%, rgba(34,211,238,0.12), transparent 60%),
+            radial-gradient(ellipse 40% 35% at 75% 8%, rgba(168,85,247,0.18), transparent 55%),
+            linear-gradient(160deg, #0b1020 0%, #070b14 55%, #0e0a1c 100%);
+        background-attachment: fixed;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(139,92,246,0.5); }
+    .bg-grid { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        background-image: linear-gradient(rgba(255,255,255,0.028) 1px, transparent 1px),
+                          linear-gradient(90deg, rgba(255,255,255,0.028) 1px, transparent 1px);
+        background-size: 56px 56px;
+        mask-image: radial-gradient(ellipse 75% 65% at 50% 20%, black 20%, transparent 80%);
+        -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 20%, black 20%, transparent 80%); }
+    .orb { position: fixed; border-radius: 50%; filter: blur(90px); z-index: 0; pointer-events: none; }
+    .orb1 { width: 420px; height: 420px; top: -120px; left: -100px; background: rgba(139,92,246,0.26); }
+    .orb2 { width: 360px; height: 360px; bottom: -140px; right: -80px; background: rgba(34,211,238,0.13); }
+    .orb3 { width: 300px; height: 300px; top: 45%; left: 55%; background: rgba(168,85,247,0.12); }
+    .page { position: relative; z-index: 1; max-width: 1320px; margin: 0 auto; padding: 24px 32px 70px; }
+
+    /* 导航 */
+    .nav { position: sticky; top: 18px; z-index: 50; display: flex; align-items: center; justify-content: space-between;
+        padding: 13px 14px 13px 20px; margin-bottom: 26px;
+        background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09);
+        border-radius: 999px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 12px 40px rgba(0,0,0,0.35); }
+    .nav a { text-decoration: none; font-size: 14px; transition: all .25s; }
+    .back { color: rgba(203,213,225,0.8); padding: 8px 16px; border-radius: 999px; border: 1px solid transparent; }
+    .back:hover { color: #fff; background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.14); }
+    .nav-title { font-size: 15px; font-weight: 600; letter-spacing: 3px; color: #fff;
+        background: linear-gradient(90deg, #22d3ee, #a855f7); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-link { color: #06121f; font-weight: 600; padding: 9px 20px; border-radius: 999px; background: linear-gradient(135deg, #22d3ee, #8b5cf6);
+        box-shadow: 0 0 18px rgba(34,211,238,0.35), 0 0 30px rgba(139,92,246,0.25); }
+    .nav-link:hover { filter: brightness(1.15); transform: translateY(-1px); }
+
+    /* Hero */
+    .hero { padding: 28px 36px; margin-bottom: 20px; border-radius: 24px; position: relative; overflow: hidden;
+        background: rgba(13,18,34,0.6); border: 1px solid rgba(255,255,255,0.09);
+        backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+        box-shadow: 0 0 0 1px rgba(139,92,246,0.14), 0 0 50px rgba(124,58,237,0.18), 0 20px 60px rgba(0,0,0,0.45); }
+    .hero::before { content:""; position:absolute; top:-60%; left:-20%; width:60%; height:220%;
+        background: linear-gradient(115deg, rgba(34,211,238,0.10), transparent 55%); transform: rotate(12deg); pointer-events:none; }
+    .badge { display:inline-block; font-size:11px; letter-spacing:3px; font-weight:600; color:#7dd3fc; padding:6px 14px; border-radius:999px; margin-bottom:12px;
+        background:rgba(34,211,238,0.1); border:1px solid rgba(34,211,238,0.3); }
+    .hero h1 { font-size: 32px; font-weight: 700; line-height: 1.2; margin-bottom: 8px;
+        background: linear-gradient(120deg, #ffffff 30%, #a855f7 70%, #22d3ee 100%);
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { font-size: 13.5px; line-height: 1.8; color: rgba(148,163,184,0.9); max-width: 880px; }
+
+    /* 布局 */
+    .workspace { display: grid; grid-template-columns: 400px 1fr; gap: 18px; align-items: start; }
+    .panel { border-radius: 22px; overflow: hidden; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09);
+        backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid rgba(255,255,255,.08); }
+    .panel-head h2 { font-size:15px; color:#fff; font-weight:600; letter-spacing:.5px; }
+    .panel-head .sub { font-size:11px; color:rgba(148,163,184,.75); }
+
+    /* 左侧编辑区 */
+    .editor { padding: 18px 20px 20px; }
+    .examples { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px; }
+    .ex-btn { cursor:pointer; font-size:11.5px; padding:7px 12px; border-radius:999px; color:#cbd5e1;
+        background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.12); transition:all .2s; }
+    .ex-btn:hover { color:#fff; border-color:rgba(139,92,246,.5); background:rgba(139,92,246,.14); }
+    .ex-btn.active { color:#06121f; font-weight:600; background:linear-gradient(135deg,#22d3ee,#8b5cf6); border-color:transparent; }
+    .code-label { font-size:11px; color:rgba(148,163,184,.75); margin-bottom:7px; display:flex; justify-content:space-between; }
+    textarea { width:100%; height:330px; resize:vertical; outline:none; padding:15px 16px; border-radius:14px; font-size:12.5px; line-height:1.7;
+        font-family:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace; color:#dbeafe;
+        background:rgba(3,7,18,.65); border:1px solid rgba(148,163,184,.18); transition:all .25s; tab-size:4; }
+    textarea:focus { border-color:rgba(34,211,238,.5); box-shadow:0 0 0 3px rgba(34,211,238,.09); }
+    .editor-actions { display:flex; gap:9px; margin-top:14px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; text-decoration:none; font-size:13px;
+        padding:11px 18px; border-radius:999px; border:1px solid transparent; transition:all .25s; font-weight:600; }
+    .btn-primary { flex:1; color:#06121f; background:linear-gradient(135deg,#22d3ee,#8b5cf6);
+        box-shadow:0 0 18px rgba(34,211,238,.3); }
+    .btn-primary:hover { transform:translateY(-2px); box-shadow:0 0 26px rgba(34,211,238,.5); }
+    .btn-ghost { color:#cbd5e1; background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.18); }
+    .btn-ghost:hover { color:#fff; background:rgba(255,255,255,.11); }
+    .detect-hint { margin-top:13px; font-size:11.5px; color:rgba(148,163,184,.75); line-height:1.7; }
+    .detect-hint b { color:#67e8f9; font-weight:600; }
+
+    /* 右侧可视化区 */
+    .viz-title { padding:14px 20px 0; display:flex; align-items:center; justify-content:space-between; }
+    .viz-title h3 { font-size:14px; color:#e0e7ff; font-weight:600; }
+    .step-count { font-size:11.5px; color:#7dd3fc; padding:5px 12px; border-radius:999px;
+        background:rgba(34,211,238,.09); border:1px solid rgba(34,211,238,.22); }
+    .code-strip { margin:12px 20px 0; padding:10px 14px; border-radius:12px; background:rgba(3,7,18,.55);
+        border:1px solid rgba(148,163,184,.14); font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace; font-size:11.5px; line-height:1.65;
+        max-height:132px; overflow:auto; }
+    .code-line { display:flex; white-space:pre; padding:1px 8px; border-radius:5px; color:rgba(148,163,184,.6); }
+    .code-line .ln { display:inline-block; width:22px; color:rgba(100,116,139,.6); user-select:none; }
+    .code-line.active { background:rgba(34,211,238,.14); color:#e0f2fe; box-shadow:inset 2px 0 0 #22d3ee; }
+    .code-line.active .ln { color:#67e8f9; }
+
+    /* 画布：浅色白板风格，贴近示例图 */
+    .canvas-wrap { margin:14px 20px 0; border-radius:16px; overflow:hidden; position:relative;
+        background:radial-gradient(ellipse 70% 90% at 50% 0%, rgba(139,92,246,.10), transparent 65%),
+                   radial-gradient(ellipse 55% 80% at 90% 100%, rgba(34,211,238,.06), transparent 60%),
+                   linear-gradient(160deg, rgba(11,16,32,.82), rgba(7,11,20,.92));
+        border:1px solid rgba(139,92,246,.22);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 10px 30px rgba(0,0,0,.28); }
+    .canvas-wrap::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.5;
+        background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+        background-size:36px 36px; }
+    .canvas-wrap svg { display:block; width:100%; height:auto; position:relative; }
+    .viz-controls { display:flex; align-items:center; gap:10px; padding:16px 20px 0; }
+    .ctrl-btn { cursor:pointer; font-size:12.5px; padding:9px 18px; border-radius:10px; color:#334155; font-weight:600;
+        background:rgba(255,255,255,.92); border:1px solid rgba(100,116,139,.35); transition:all .2s; }
+    .ctrl-btn:hover:not(:disabled) { background:#fff; border-color:#6366f1; color:#4338ca; transform:translateY(-1px); }
+    .ctrl-btn:disabled { opacity:.4; cursor:not-allowed; }
+    .progress { flex:1; height:6px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden; }
+    .progress i { display:block; height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,#22d3ee,#8b5cf6); transition:width .3s; }
+    .auto-btn { cursor:pointer; font-size:12px; padding:9px 14px; border-radius:10px; color:#a78bfa;
+        background:rgba(139,92,246,.1); border:1px solid rgba(139,92,246,.3); transition:all .2s; }
+    .auto-btn:hover { background:rgba(139,92,246,.2); }
+    .auto-btn.on { color:#06121f; background:linear-gradient(135deg,#22d3ee,#8b5cf6); border-color:transparent; }
+    .desc-box { margin:14px 20px 20px; padding:14px 18px; border-radius:13px; font-size:13px; line-height:1.8; color:#e2e8f0;
+        background:rgba(34,211,238,.06); border:1px solid rgba(34,211,238,.16); min-height:56px; }
+    .desc-box .step-tag { font-size:10.5px; letter-spacing:1px; color:#67e8f9; font-weight:600; margin-right:8px; }
+    .vars-bar { display:flex; flex-wrap:wrap; gap:8px; margin:0 20px 4px; }
+    .var-chip { font-size:11.5px; padding:5px 11px; border-radius:8px; color:#c7d2fe; background:rgba(99,102,241,.12); border:1px solid rgba(99,102,241,.25); }
+    .var-chip b { color:#fff; font-weight:600; }
+    .empty-viz { padding:70px 20px; text-align:center; color:rgba(148,163,184,.6); font-size:13px; }
+    .empty-viz .big { font-size:40px; margin-bottom:12px; opacity:.6; }
+    @media (max-width: 1080px) { .workspace { grid-template-columns:1fr; } textarea { height:260px; } }
+    @media (max-width: 720px) { .page { padding:16px 14px 50px; } .hero { padding:24px 20px; } .hero h1 { font-size:25px; } }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+<div class="page">
+    <header class="nav">
+        <a class="back" href="first.html">⬅ 功能介绍</a>
+        <span class="nav-title">代 码 可 视 化 解 析</span>
+        <a class="nav-link" href="practice.html">去练习 →</a>
+    </header>
+
+    <section class="hero">
+        <span class="badge">STEP BY STEP · 看懂难代码</span>
+        <h1>把代码拆成一步步的动画</h1>
+        <p>粘贴一段难理解的 C 代码，点「生成解析」，就能像演示一样看到节点、指针和变量如何一步步变化。支持链表逆置、指针交换、递归、数组遍历等经典难点；点「下一步」逐帧观察，配合代码高亮，真正看懂每一行在做什么。</p>
+    </section>
+
+    <div class="workspace">
+        <!-- 代码输入 -->
+        <section class="panel">
+            <div class="panel-head"><h2>✏️ 输入代码</h2><span class="sub">支持 C 语言</span></div>
+            <div class="editor">
+                <div class="examples" id="examples"></div>
+                <div class="code-label"><span>你的代码</span><span id="codeLines">0 行</span></div>
+                <textarea id="codeInput" spellcheck="false" placeholder="在这里粘贴 C 代码，例如链表逆置…"></textarea>
+                <div class="editor-actions">
+                    <button class="btn btn-primary" id="genBtn">✨ 生成解析</button>
+                    <button class="btn btn-ghost" id="clearBtn">清空</button>
+                </div>
+                <div class="detect-hint" id="detectHint">💡 也可以直接粘贴自己的代码，系统会识别常见算法模式；识别不出时会自动做逐行解析。</div>
+            </div>
+        </section>
+
+        <!-- 可视化解析 -->
+        <section class="panel">
+            <div class="panel-head"><h2>🎬 可视化解析</h2><span class="sub" id="vizSub">等待生成</span></div>
+            <div class="viz-title"><h3 id="vizHeading">—
+  </h3><span class="step-count" id="stepCount">步骤 0 / 0</span></div>
+            <div id="vizBody">
+                <div class="empty-viz"><div class="big">🧭</div>输入代码并点击「生成解析」，<br>这里会逐步演示代码执行过程</div>
+            </div>
+        </section>
+    </div>
+</div>
+<script src="flow.js"></script>
+</body>
+</html>
