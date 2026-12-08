@@ -429,6 +429,12 @@
     .pe-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
     .pe-tags span { font-size: 11px; padding: 4px 11px; border-radius: 999px; color: #c4b5fd;
         background: rgba(139,92,246,.12); border: 1px solid rgba(139,92,246,.28); }
+    /* 代码资源入口横幅（复用练习横幅样式，改配色） */
+    .practice-entry.resource-entry { background: linear-gradient(115deg, rgba(168,85,247,.12), rgba(34,211,238,.10) 52%, rgba(52,211,153,.06)); border-color: rgba(168,85,247,.26); }
+    .practice-entry.resource-entry::after { background: rgba(168,85,247,.16); }
+    .practice-entry.resource-entry:hover { border-color: rgba(168,85,247,.5); box-shadow: 0 26px 60px rgba(0,0,0,.45), 0 0 40px rgba(168,85,247,.2); }
+    .resource-entry .pe-icon { background: rgba(168,85,247,.12); border-color: rgba(168,85,247,.35); box-shadow: 0 0 26px rgba(168,85,247,.25); }
+    .resource-entry .pe-kicker { color: #d8b4fe; }
     .nav .cta-link.alt { margin-left: 10px; color: #e0f2fe; background: rgba(34,211,238,.12); border: 1px solid rgba(34,211,238,.4); box-shadow: none; }
     .nav .cta-link.alt:hover { background: rgba(34,211,238,.22); }
     .nav-actions { display: flex; align-items: center; }
@@ -492,6 +498,7 @@
         <span class="nav-actions">
             <a class="cta-link alt" href="rank.html">🏆 排行榜</a>
             <a class="cta-link alt" href="practice.html">🎯 专项练习</a>
+            <a class="cta-link alt" href="resources.html">📚 代码资源</a>
             <a class="cta-link" href="index.html">开始使用 →</a>
         </span>
     </header>
@@ -506,6 +513,7 @@
             <div class="hero-actions">
                 <a class="btn-primary" href="index.html">立即开始提问</a>
                 <a class="btn-ghost" href="practice.html">🎯 C 语言专项练习</a>
+                <a class="btn-ghost" href="resources.html">📚 代码资源导航</a>
                 <a class="btn-ghost" href="bank.html">查看我的题库</a>
             </div>
         </div>
@@ -523,13 +531,13 @@
     <!-- 能力指标带 -->
     <section class="metrics">
         <div class="metric reveal" style="--m-color:#22d3ee; --m-glow:rgba(34,211,238,.45);">
-            <b>11</b><span>项核心能力</span><small>覆盖 学 · 练 · 记 · 析 · 复</small>
+            <b>12</b><span>项核心能力</span><small>覆盖 学 · 练 · 记 · 析 · 复</small>
         </div>
         <div class="metric reveal" style="--m-color:#a855f7; --m-glow:rgba(168,85,247,.45);">
             <b>2</b><span>种 AI 模型</span><small>魔搭在线 + Ollama 本地离线</small>
         </div>
         <div class="metric reveal" style="--m-color:#60a5fa; --m-glow:rgba(96,165,250,.45);">
-            <b>7</b><span>个功能页面</span><small>对话 / 练习 / 题库 / 课件 / 星图 / 看板</small>
+            <b>8</b><span>个功能页面</span><small>对话 / 练习 / 资源 / 题库 / 课件 / 星图 / 看板</small>
         </div>
         <div class="metric reveal" style="--m-color:#34d399; --m-glow:rgba(52,211,153,.45);">
             <b>100%</b><span>本机数据</span><small>课件与学习记录不出本机</small>
@@ -546,6 +554,18 @@
             <div class="pe-tags"><span>基础 8 个</span><span>进阶 6 个</span><span>高级 5 个</span><span>57 道内置题</span></div>
         </div>
         <a class="btn-primary" href="practice.html">进入练习 →</a>
+    </section>
+
+    <!-- 新增核心功能：代码资源导航（点击直达） -->
+    <section class="practice-entry resource-entry reveal">
+        <div class="pe-icon">📚</div>
+        <div class="pe-text">
+            <span class="pe-kicker">NEW · 学练双线 · 免费开源</span>
+            <h2>代码练习 &amp; 学习资源</h2>
+            <p>把学 C / C++ 用到的好站集中到一页：OnlineGDB、牛客网、力扣等 7 个在线练习平台，Cplusplus.com、cppreference、LearnCpp 等 8 个系统学习资源，每站一张卡片，点开直达。支持关键词搜索、分类筛选和 ★ 收藏，练习与学习两条线一目了然。</p>
+            <div class="pe-tags"><span>7 个练习平台</span><span>8 个学习资源</span><span>搜索 / 筛选</span><span>本地收藏</span></div>
+        </div>
+        <a class="btn-primary" href="resources.html">查看资源 →</a>
     </section>
 
     <!-- 六大功能便当盒 -->
@@ -780,6 +800,7 @@
             <a href="login.html">🔐 登录 / 注册</a>
             <a href="practice.html">🎯 C 语言专项练习</a>
             <a href="rank.html">🏆 专项排行榜</a>
+            <a href="resources.html">📚 代码资源导航</a>
             <a href="kb.html">🗂️ 上传课件</a>
             <a href="bank.html">📚 进入题库</a>
             <a href="graph.html">🕸️ 查看星图</a>
