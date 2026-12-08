@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>代码练习与学习资源 · C语言AI小助手</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft Yahei", sans-serif; }
+    body {
+        min-height: 100vh; color: #e5e7eb; overflow-x: hidden;
+        background-color: #070b14;
+        background-image:
+            radial-gradient(ellipse 55% 50% at 12% 15%, rgba(124,58,237,0.28), transparent 60%),
+            radial-gradient(ellipse 45% 40% at 88% 85%, rgba(34,211,238,0.12), transparent 60%),
+            radial-gradient(ellipse 40% 35% at 75% 8%, rgba(168,85,247,0.18), transparent 55%),
+            linear-gradient(160deg, #0b1020 0%, #070b14 55%, #0e0a1c 100%);
+        background-attachment: fixed;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(139,92,246,0.5); }
+
+    .bg-grid {
+        position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        background-image: linear-gradient(rgba(255,255,255,0.028) 1px, transparent 1px),
+                          linear-gradient(90deg, rgba(255,255,255,0.028) 1px, transparent 1px);
+        background-size: 56px 56px;
+        mask-image: radial-gradient(ellipse 75% 65% at 50% 20%, black 20%, transparent 80%);
+        -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 20%, black 20%, transparent 80%);
+    }
+    .orb { position: fixed; border-radius: 50%; filter: blur(90px); z-index: 0; pointer-events: none; }
+    .orb1 { width: 420px; height: 420px; top: -120px; left: -100px; background: rgba(139,92,246,0.26); }
+    .orb2 { width: 360px; height: 360px; bottom: -140px; right: -80px; background: rgba(34,211,238,0.13); }
+    .orb3 { width: 300px; height: 300px; top: 45%; left: 55%; background: rgba(168,85,247,0.12); }
+
+    .page { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: 24px 32px 70px; }
+
+    /* ===== 顶部导航 ===== */
+    .nav {
+        position: sticky; top: 18px; z-index: 50;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 13px 14px 13px 20px; margin-bottom: 26px;
+        background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09);
+        border-radius: 999px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+    }
+    .nav a { text-decoration: none; font-size: 14px; transition: all .25s; }
+    .back { color: rgba(203,213,225,0.8); padding: 8px 16px; border-radius: 999px; border: 1px solid transparent; }
+    .back:hover { color: #fff; background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.14); }
+    .nav-title { font-size: 15px; font-weight: 600; letter-spacing: 3px; color: #fff;
+        background: linear-gradient(90deg, #22d3ee, #a855f7); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-link { color: #06121f; font-weight: 600; padding: 9px 20px; border-radius: 999px;
+        background: linear-gradient(135deg, #22d3ee, #8b5cf6);
+        box-shadow: 0 0 18px rgba(34,211,238,0.35), 0 0 30px rgba(139,92,246,0.25); }
+    .nav-link:hover { filter: brightness(1.15); transform: translateY(-1px); }
+
+    /* ===== Hero ===== */
+    .hero {
+        padding: 34px 40px; margin-bottom: 16px; border-radius: 26px; position: relative; overflow: hidden;
+        background: rgba(13,18,34,0.6); border: 1px solid rgba(255,255,255,0.09);
+        backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+        box-shadow: 0 0 0 1px rgba(139,92,246,0.14), 0 0 50px rgba(124,58,237,0.18), 0 20px 60px rgba(0,0,0,0.45);
+    }
+    .hero::before { content:""; position:absolute; top:-60%; left:-20%; width:60%; height:220%;
+        background: linear-gradient(115deg, rgba(34,211,238,0.10), transparent 55%); transform: rotate(12deg); pointer-events:none; }
+    .hero-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; position: relative; }
+    .badge { display:inline-block; font-size:11px; letter-spacing:3px; font-weight:600; color:#7dd3fc;
+        padding:6px 14px; border-radius:999px; margin-bottom:14px; background:rgba(34,211,238,0.1); border:1px solid rgba(34,211,238,0.3); }
+    .hero h1 { font-size: 38px; font-weight: 700; line-height: 1.2; margin-bottom: 8px; letter-spacing: .5px;
+        background: linear-gradient(120deg, #ffffff 30%, #a855f7 70%, #22d3ee 100%);
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero .desc { font-size: 14px; line-height: 1.85; color: rgba(148,163,184,0.9); max-width: 760px; }
+    .hero-actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:22px; position: relative; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; text-decoration:none;
+        font-size:14px; padding:11px 24px; border-radius:999px; border:1px solid transparent; transition:all .25s; font-weight:600; }
+    .btn-primary { color:#06121f; background:linear-gradient(135deg,#22d3ee,#8b5cf6);
+        box-shadow:0 0 22px rgba(34,211,238,.35),0 0 40px rgba(139,92,246,.25); }
+    .btn-primary:hover { transform:translateY(-2px); box-shadow:0 0 30px rgba(34,211,238,.5),0 0 55px rgba(139,92,246,.35); }
+    .btn-ghost { color:#cbd5e1; background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.18); }
+    .btn-ghost:hover { color:#fff; background:rgba(255,255,255,.11); transform:translateY(-2px); }
+    .hero-stats { display:flex; gap:34px; align-items:center; flex-shrink:0; padding-top:6px; }
+    .hero-stats .st { text-align:center; }
+    .hero-stats .st b { display:block; font-size:28px; font-weight:700;
+        background:linear-gradient(135deg,#22d3ee,#a855f7); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+    .hero-stats .st span { font-size:11px; color:rgba(148,163,184,.85); letter-spacing:.5px; }
+
+    /* ===== 工具栏 ===== */
+    .toolbar {
+        display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+        padding:14px 16px; margin-bottom:28px; border-radius:18px;
+        background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08);
+        backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    }
+    .search-box { position:relative; flex:1 1 260px; min-width:220px; }
+    .search-box input {
+        width:100%; padding:11px 16px 11px 40px; border-radius:999px; outline:none; font-size:13.5px;
+        color:#e5e7eb; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.12); transition:all .25s;
+    }
+    .search-box input:focus { border-color:rgba(34,211,238,.5); box-shadow:0 0 0 3px rgba(34,211,238,.1); }
+    .search-box input::placeholder { color:rgba(148,163,184,.6); }
+    .search-box .ico { position:absolute; left:15px; top:50%; transform:translateY(-50%); font-size:14px; opacity:.7; }
+    .filter-tabs { display:flex; gap:7px; flex-wrap:wrap; }
+    .filter-tab { cursor:pointer; font-size:12.5px; padding:8px 15px; border-radius:999px; white-space:nowrap;
+        color:rgba(203,213,225,.8); background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); transition:all .22s; }
+    .filter-tab:hover { color:#fff; background:rgba(255,255,255,.1); }
+    .filter-tab.active { color:#06121f; font-weight:600; background:linear-gradient(135deg,#22d3ee,#8b5cf6); border-color:transparent;
+        box-shadow:0 0 16px rgba(34,211,238,.3); }
+    .fav-toggle { cursor:pointer; font-size:12.5px; padding:8px 15px; border-radius:999px; white-space:nowrap;
+        color:#fbbf24; background:rgba(251,191,36,.07); border:1px solid rgba(251,191,36,.25); transition:all .22s; }
+    .fav-toggle:hover { background:rgba(251,191,36,.15); }
+    .fav-toggle.active { color:#06121f; font-weight:600; background:linear-gradient(135deg,#fbbf24,#f59e0b); border-color:transparent; }
+
+    /* ===== 板块 ===== */
+    .section { margin-top:38px; scroll-margin-top:90px; }
+    .section-head { display:flex; align-items:center; gap:14px; margin-bottom:8px; }
+    .section-icon { width:42px; height:42px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:20px;
+        background:rgba(139,92,246,.14); border:1px solid rgba(139,92,246,.3); box-shadow:0 0 20px rgba(139,92,246,.18); }
+    .section-icon.learn { background:rgba(34,211,238,.12); border-color:rgba(34,211,238,.3); box-shadow:0 0 20px rgba(34,211,238,.16); }
+    .section-head h2 { font-size:22px; font-weight:700; color:#fff; letter-spacing:.5px; }
+    .section-head .count { font-size:11.5px; color:#7dd3fc; padding:4px 11px; border-radius:999px;
+        background:rgba(34,211,238,.1); border:1px solid rgba(34,211,238,.25); }
+    .section-sub { font-size:13px; color:rgba(148,163,184,.8); margin:0 0 20px 56px; line-height:1.7; }
+    .subsection-title { font-size:13px; font-weight:600; letter-spacing:1px; color:rgba(167,139,250,.9);
+        margin:26px 0 14px; padding-left:12px; border-left:3px solid rgba(167,139,250,.6); }
+
+    /* ===== 卡片网格 ===== */
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:16px; }
+    .card {
+        position:relative; padding:20px 20px 18px; border-radius:20px; overflow:hidden;
+        background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09);
+        backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+        transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s, border-color .28s;
+    }
+    .card::before { content:""; position:absolute; inset:0; opacity:0; transition:opacity .28s; pointer-events:none;
+        background:radial-gradient(circle at 85% 0%, var(--glow, rgba(139,92,246,.2)), transparent 60%); }
+    .card:hover { transform:translateY(-5px); border-color:var(--edge, rgba(139,92,246,.45));
+        box-shadow:0 18px 45px rgba(0,0,0,.4), 0 0 28px var(--shadow, rgba(139,92,246,.18)); }
+    .card:hover::before { opacity:1; }
+    .card-top { display:flex; align-items:flex-start; gap:13px; position:relative; }
+    .site-icon { width:46px; height:46px; flex-shrink:0; border-radius:13px; display:flex; align-items:center; justify-content:center;
+        font-size:22px; background:var(--bg, rgba(139,92,246,.14)); border:1px solid var(--edge, rgba(139,92,246,.3)); }
+    .card-meta { flex:1; min-width:0; }
+    .card-meta h3 { font-size:16px; font-weight:650; color:#fff; margin-bottom:3px; line-height:1.35; }
+    .site-url { font-size:11.5px; color:#67e8f9; text-decoration:none; word-break:break-all; opacity:.85; }
+    .site-url:hover { text-decoration:underline; opacity:1; }
+    .fav-btn { position:absolute; top:-2px; right:-2px; width:30px; height:30px; border-radius:9px; cursor:pointer;
+        display:flex; align-items:center; justify-content:center; font-size:15px; color:rgba(148,163,184,.55);
+        background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); transition:all .2s; }
+    .fav-btn:hover { color:#fbbf24; background:rgba(251,191,36,.12); transform:scale(1.1); }
+    .fav-btn.on { color:#fbbf24; background:rgba(251,191,36,.15); border-color:rgba(251,191,36,.35); }
+    .card-desc { font-size:12.8px; line-height:1.75; color:rgba(148,163,184,.9); margin:14px 0; position:relative; min-height:44px; }
+    .tags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; position:relative; }
+    .tag { font-size:10.5px; padding:4px 9px; border-radius:999px; color:#c4b5fd;
+        background:rgba(139,92,246,.1); border:1px solid rgba(139,92,246,.2); }
+    .tag.cyan { color:#67e8f9; background:rgba(34,211,238,.08); border-color:rgba(34,211,238,.18); }
+    .tag.amber { color:#fcd34d; background:rgba(251,191,36,.08); border-color:rgba(251,191,36,.18); }
+    .card-foot { display:flex; align-items:center; justify-content:space-between; position:relative; }
+    .visit-btn { display:inline-flex; align-items:center; gap:5px; text-decoration:none; font-size:12.5px; font-weight:600;
+        padding:8px 16px; border-radius:999px; color:#06121f; background:linear-gradient(135deg,#22d3ee,#8b5cf6);
+        box-shadow:0 0 14px rgba(34,211,238,.22); transition:all .24s; }
+    .visit-btn:hover { transform:translateY(-2px); box-shadow:0 0 22px rgba(34,211,238,.45); }
+    .card-type { font-size:11px; color:rgba(148,163,184,.6); }
+    .empty { display:none; text-align:center; padding:60px 20px; color:rgba(148,163,184,.75); font-size:14px; }
+    .empty.show { display:block; }
+    .empty .big { font-size:38px; margin-bottom:12px; }
+
+    .tip-band { margin-top:44px; padding:20px 26px; border-radius:18px; font-size:13px; line-height:1.85;
+        color:rgba(203,213,225,.85); background:rgba(34,211,238,.05); border:1px solid rgba(34,211,238,.15); }
+    .tip-band b { color:#67e8f9; }
+    .tip-band a { color:#a78bfa; text-decoration:none; }
+    .tip-band a:hover { text-decoration:underline; }
+    @media (max-width: 820px) {
+        .page { padding:18px 16px 50px; }
+        .hero { padding:26px 22px; }
+        .hero h1 { font-size:28px; }
+        .hero-head { flex-direction:column; }
+        .hero-stats { gap:22px; }
+        .section-sub { margin-left:0; }
+    }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+
+<div class="page">
+    <header class="nav">
+        <a class="back" href="first.html">⬅ 功能介绍</a>
+        <span class="nav-title">代 码 资 源 导 航</span>
+        <a class="nav-link" href="practice.html">开始练习 →</a>
+    </header>
+
+    <section class="hero">
+        <div class="hero-head">
+            <div>
+                <span class="badge">精 选 站 点 · 学 练 双 线</span>
+                <h1>代码练习 &amp; 学习资源</h1>
+                <p class="desc">从在线刷题到系统教程，一站式收藏学 C / C++ 用到的免费平台。左边动手练、右边静心学，点开卡片就能直达；喜欢的站点可以点 ★ 收藏，下次一键筛选。</p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary" href="#practice-sec">⚡ 直奔练习平台</a>
+                    <a class="btn btn-ghost" href="#learn-sec">📚 浏览学习资源</a>
+                </div>
+            </div>
+            <div class="hero-stats">
+                <div class="st"><b>15</b><span>精选站点</span></div>
+                <div class="st"><b>7</b><span>练习平台</span></div>
+                <div class="st"><b>8</b><span>学习资源</span></div>
+            </div>
+        </div>
+    </section>
+
+    <div class="toolbar">
+        <div class="search-box"><span class="ico">🔍</span><input id="searchInput" type="text" placeholder="搜索站点名称、网址或关键词，如：调试、算法、中文…"></div>
+        <div class="filter-tabs" id="filterTabs">
+            <span class="filter-tab active" data-filter="all">全部</span>
+            <span class="filter-tab" data-filter="practice">练习平台</span>
+            <span class="filter-tab" data-filter="system">系统学习</span>
+            <span class="filter-tab" data-filter="video">视频课程</span>
+            <span class="filter-tab" data-filter="community">社区问答</span>
+            <span class="filter-tab" data-filter="chinese">中文资源</span>
+        </div>
+        <span class="fav-toggle" id="favToggle">★ 只看收藏</span>
+    </div>
+
+    <div class="empty" id="empty"><div class="big">🔎</div>没有匹配的站点，换个关键词或筛选条件试试～</div>
+
+    <section class="section" id="practice-sec">
+        <div class="section-head">
+            <div class="section-icon">⚡</div>
+            <h2>代码练习平台</h2>
+            <span class="count">7 个站点</span>
+        </div>
+        <p class="section-sub">打开就能写代码、跑程序、刷题调试。从在线编译器到算法题库，边写边练最见效。</p>
+        <div class="grid" id="practiceGrid"></div>
+    </section>
+
+    <section class="section" id="learn-sec">
+        <div class="section-head">
+            <div class="section-icon learn">📚</div>
+            <h2>代码学习资源</h2>
+            <span class="count">8 个站点</span>
+        </div>
+        <p class="section-sub">文档、教程、视频与社区问答，按学习阶段分类整理，不懂随时查、遇到问题有人答。</p>
+        <div id="learnContent"></div>
+    </section>
+
+    <div class="tip-band">
+        <b>使用建议：</b>零基础先从「菜鸟教程 / Programiz」入门语法，再用「OnlineGDB」单步调试观察变量；刷题阶段用「牛客网 / 力扣」巩固，遇到报错去「Stack Overflow」搜索。本站的 <a href="practice.html">专项练习</a> 按知识点编排，可以和这些平台配合使用。<br>
+        提示：所有链接均指向外部网站，内容由各平台提供；收藏与筛选状态只保存在你的浏览器本地。
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var SITES = [
+        // ===== 代码练习平台 =====
+        { id:'onlinegdb', group:'practice', cat:'practice', icon:'🐛', name:'OnlineGDB', url:'https://www.onlinegdb.com', host:'onlinegdb.com',
+          desc:'免费在线调试器，能单步执行并观察变量变化，打开浏览器就能写 C / C++，适合入门练手。',
+          tags:[['在线调试','cyan'],['单步执行',''],['免费','amber']], color:'139,92,246' },
+        { id:'programiz', group:'practice', cat:'practice', icon:'💻', name:'Programiz', url:'https://www.programiz.com', host:'programiz.com',
+          desc:'打开网页就能写代码运行，自带 C++ 配套教程，边看边练，适合零基础自学。',
+          tags:[['即开即用','cyan'],['配套教程',''],['零基础','amber']], color:'34,211,238' },
+        { id:'onecompiler', group:'practice', cat:'practice', icon:'⚡', name:'OneCompiler', url:'https://onecompiler.com/cpp', host:'onecompiler.com/cpp',
+          desc:'支持 C++17，可以输入测试数据运行程序，适合刷题和调试验证。',
+          tags:[['C++17','cyan'],['自定义输入',''],['刷题调试','amber']], color:'168,85,247' },
+        { id:'ideone', group:'practice', cat:'practice', icon:'🔗', name:'Ideone', url:'https://ideone.com', host:'ideone.com',
+          desc:'粘贴代码就能立即运行，还能一键生成分享链接，方便把代码发给同学一起看。',
+          tags:[['一键运行','cyan'],['分享链接',''],['协作交流','amber']], color:'59,130,246' },
+        { id:'nowcoder', group:'practice', cat:'practice', icon:'🐮', name:'牛客网', url:'https://www.nowcoder.com', host:'nowcoder.com',
+          desc:'国内知名的刷题与求职平台，海量 C / C++ 题目、笔试真题和讨论区，中文环境更友好。',
+          tags:[['中文题库','cyan'],['笔试真题',''],['社区讨论','amber']], color:'239,68,68' },
+        { id:'leetcode', group:'practice', cat:'practice', icon:'🧩', name:'LeetCode 力扣', url:'https://leetcode.cn/', host:'leetcode.cn',
+          desc:'经典算法刷题平台，中文版与英文版任选，按难度递进练习，面试准备必备。',
+          tags:[['算法题','cyan'],['中英双语',''],['面试必备','amber']], color:'245,158,11' },
+        { id:'biancheng', group:'practice', cat:'practice', icon:'📖', name:'C 语言中文网', url:'http://c.biancheng.net/cpp/', host:'c.biancheng.net/cpp',
+          desc:'内容丰富的 C / C++ 中文教程站，含大量练习题与 STL 教程，适合系统查阅与练习。',
+          tags:[['中文教程','cyan'],['练习题',''],['STL','amber']], color:'16,185,129' },
+
+        // ===== 代码学习资源 · 基础入门与系统学习 =====
+        { id:'cplusplus', group:'learn', cat:'system', sub:'基础入门与系统学习', icon:'🔤', name:'Cplusplus.com', url:'https://www.cplusplus.com', host:'cplusplus.com',
+          desc:'详尽的 C++ 标准库文档、教程与示例，查语法、查函数说明很方便，适合初学者和中级开发者。',
+          tags:[['标准库','cyan'],['教程示例',''],['入门友好','amber']], color:'59,130,246' },
+        { id:'cppreference', group:'learn', cat:'system', sub:'基础入门与系统学习', icon:'📚', name:'cppreference.com', url:'https://en.cppreference.com', host:'en.cppreference.com',
+          desc:'权威的 C++ 标准参考文档，覆盖 C++11 / 14 / 17 / 20 / 23，内容详实，适合进阶查阅标准细节。',
+          tags:[['权威标准','cyan'],['C++11~23',''],['进阶查询','amber']], color:'30,64,175' },
+        { id:'learncpp', group:'learn', cat:'system', sub:'基础入门与系统学习', icon:'🎓', name:'LearnCpp', url:'https://www.learncpp.com', host:'learncpp.com',
+          desc:'免费、结构清晰的在线教程，更新及时，从基础语法到面向对象、模板与现代特性都有涉及。',
+          tags:[['系统教程','cyan'],['免费',''],['持续更新','amber']], color:'139,92,246' },
+
+        // ===== 视频课程与交互学习 =====
+        { id:'codecademy', group:'learn', cat:'video', sub:'视频课程与交互学习', icon:'🎮', name:'Codecademy · C++', url:'https://www.codecademy.com/learn/learn-c-plus-plus', host:'codecademy.com',
+          desc:'互动式编程练习，边学边写代码，适合从 0 开始入门并立刻动手实践。',
+          tags:[['交互式','cyan'],['边学边练',''],['零基础','amber']], color:'20,184,166' },
+        { id:'cherno', group:'learn', cat:'video', sub:'视频课程与交互学习', icon:'▶️', name:'YouTube · The Cherno', url:'https://www.youtube.com/c/TheCherno', host:'youtube.com/c/TheCherno',
+          desc:'高质量的现代 C++ 视频教程，讲解通俗易懂，适合零基础入门或复习巩固。',
+          tags:[['视频教程','cyan'],['现代 C++',''],['高质量','amber']], color:'239,68,68' },
+
+        // ===== 社区与问答平台 =====
+        { id:'stackoverflow', group:'learn', cat:'community', sub:'社区与问答平台', icon:'💬', name:'Stack Overflow', url:'https://stackoverflow.com/questions/tagged/c%2b%2b', host:'stackoverflow.com',
+          desc:'编程问题搜索首选，几乎所有 C++ 疑难杂症都能在这里找到答案和高票解答。',
+          tags:[['问答社区','cyan'],['问题搜索',''],['英文','amber']], color:'249,115,22' },
+        { id:'reddit', group:'learn', cat:'community', sub:'社区与问答平台', icon:'🗣️', name:'Reddit · r/cpp', url:'https://www.reddit.com/r/cpp/', host:'reddit.com/r/cpp',
+          desc:'分享最新 C++ 新闻，讨论现代 C++ 编程实践与行业动态，适合了解社区风向。',
+          tags:[['新闻资讯','cyan'],['社区讨论',''],['英文','amber']], color:'239,68,68' },
+
+        // ===== 中文资源 =====
+        { id:'runoob', group:'learn', cat:'chinese', sub:'中文资源', icon:'🥬', name:'菜鸟教程 · C++', url:'https://www.runoob.com/cplusplus/cpp-tutorial.html', host:'runoob.com',
+          desc:'中文入门教程，讲解浅显、示例丰富，适合初学者快速了解 C++ 语法结构。',
+          tags:[['中文','cyan'],['入门友好',''],['快速上手','amber']], color:'34,197,94' }
+    ];
+
+    var FAV_KEY = 'c_resource_favorites';
+    var favorites = {};
+    try { favorites = JSON.parse(localStorage.getItem(FAV_KEY) || '{}') || {}; } catch (e) { favorites = {}; }
+
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+    function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return url; } }
+
+    function cardHTML(s) {
+        var rgb = s.color;
+        var style = '--bg:rgba(' + rgb + ',.14);--edge:rgba(' + rgb + ',.34);--glow:rgba(' + rgb + ',.20);--shadow:rgba(' + rgb + ',.20);';
+        var tags = s.tags.map(function (t) { return '<span class="tag ' + t[1] + '">' + esc(t[0]) + '</span>'; }).join('');
+        var favOn = favorites[s.id] ? ' on' : '';
+        var typeName = { practice:'在线练习', system:'系统学习', video:'视频/交互', community:'社区问答', chinese:'中文资源' }[s.cat];
+        return '<article class="card" data-id="' + s.id + '" data-cat="' + s.cat + '" style="' + style + '">' +
+            '<button class="fav-btn' + favOn + '" data-fav="' + s.id + '" title="收藏这个站点">' + (favorites[s.id] ? '★' : '☆') + '</button>' +
+            '<div class="card-top"><div class="site-icon">' + s.icon + '</div>' +
+            '<div class="card-meta"><h3>' + esc(s.name) + '</h3>' +
+            '<a class="site-url" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(hostOf(s.url)) + '</a></div></div>' +
+            '<p class="card-desc">' + esc(s.desc) + '</p>' +
+            '<div class="tags">' + tags + '</div>' +
+            '<div class="card-foot"><a class="visit-btn" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">访问网站 ↗</a>' +
+            '<span class="card-type">' + typeName + '</span></div></article>';
+    }
+
+    var currentFilter = 'all';
+    var currentSearch = '';
+    var favOnly = false;
+
+    function matches(s) {
+        if (currentFilter !== 'all' && s.cat !== currentFilter) return false;
+        if (favOnly && !favorites[s.id]) return false;
+        if (currentSearch) {
+            var text = (s.name + ' ' + s.host + ' ' + s.url + ' ' + s.desc + ' ' + s.tags.map(function (t) { return t[0]; }).join(' ')).toLowerCase();
+            if (text.indexOf(currentSearch) === -1) return false;
+        }
+        return true;
+    }
+
+    function render() {
+        var visible = SITES.filter(matches);
+        var practice = visible.filter(function (s) { return s.group === 'practice'; });
+        var learn = visible.filter(function (s) { return s.group === 'learn'; });
+
+        document.getElementById('practiceGrid').innerHTML = practice.map(cardHTML).join('');
+        document.getElementById('practice-sec').style.display = practice.length ? '' : 'none';
+
+        var subs = [];
+        learn.forEach(function (s) { if (subs.indexOf(s.sub) === -1) subs.push(s.sub); });
+        document.getElementById('learnContent').innerHTML = subs.map(function (sub) {
+            var items = learn.filter(function (s) { return s.sub === sub; });
+            return '<div class="subsection-title">' + esc(sub) + '</div><div class="grid">' + items.map(cardHTML).join('') + '</div>';
+        }).join('');
+        document.getElementById('learn-sec').style.display = learn.length ? '' : 'none';
+
+        document.getElementById('empty').classList.toggle('show', visible.length === 0);
+    }
+
+    document.getElementById('searchInput').addEventListener('input', function (e) {
+        currentSearch = e.target.value.trim().toLowerCase();
+        render();
+    });
+
+    document.getElementById('filterTabs').addEventListener('click', function (e) {
+        var tab = e.target.closest('.filter-tab');
+        if (!tab) return;
+        currentFilter = tab.getAttribute('data-filter');
+        Array.prototype.forEach.call(this.querySelectorAll('.filter-tab'), function (t) { t.classList.toggle('active', t === tab); });
+        render();
+    });
+
+    var favToggle = document.getElementById('favToggle');
+    favToggle.addEventListener('click', function () {
+        favOnly = !favOnly;
+        favToggle.classList.toggle('active', favOnly);
+        favToggle.textContent = favOnly ? '★ 已收藏' : '★ 只看收藏';
+        render();
+    });
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-fav]');
+        if (!btn) return;
+        var id = btn.getAttribute('data-fav');
+        if (favorites[id]) { delete favorites[id]; } else { favorites[id] = true; }
+        try { localStorage.setItem(FAV_KEY, JSON.stringify(favorites)); } catch (err) {}
+        btn.classList.toggle('on', !!favorites[id]);
+        btn.textContent = favorites[id] ? '★' : '☆';
+        if (favOnly) render();
+    });
+
+    render();
+})();
+</script>
+</body>
+</html>
