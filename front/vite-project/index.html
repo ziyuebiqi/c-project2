@@ -701,6 +701,21 @@
                 <span class="icon">✍️</span> 生成专属题目
                 <span style="margin-left:auto;font-size:9px;letter-spacing:.6px;padding:2px 7px;border-radius:8px;background:rgba(251,191,36,.13);color:#fbbf24;border:1px solid rgba(251,191,36,.28)">练习重点</span>
             </div>
+            <div class="nav-btn" id="topicPracticeBtn" title="按知识点逐个击破：19 个小块，点进去就能练">
+                <span class="icon">🎯</span> C 语言专项练习
+                <span style="margin-left:auto;font-size:9px;letter-spacing:.6px;padding:2px 7px;border-radius:8px;background:rgba(34,211,238,.14);color:#67e8f9;border:1px solid rgba(34,211,238,.32)">NEW</span>
+            </div>
+            <div class="nav-btn" id="resourcesBtn" title="代码练习与学习资源导航：15 个免费站点，可搜索筛选收藏">
+                <span class="icon">📚</span> 代码资源导航
+                <span style="margin-left:auto;font-size:9px;letter-spacing:.6px;padding:2px 7px;border-radius:8px;background:rgba(168,85,247,.14);color:#d8b4fe;border:1px solid rgba(168,85,247,.32)">NEW</span>
+            </div>
+            <div class="nav-btn" id="rankBtn" title="查看专项练习排行榜：正确率、做题数、综合分">
+                <span class="icon">🏆</span> 专项练习排行榜
+                <span style="margin-left:auto;font-size:9px;letter-spacing:.6px;padding:2px 7px;border-radius:8px;background:rgba(251,191,36,.14);color:#fbbf24;border:1px solid rgba(251,191,36,.3)">RANK</span>
+            </div>
+            <div class="nav-btn" id="loginBtnSide" title="手机号验证码登录，登录后成绩计入排行榜">
+                <span class="icon">🔐</span> <span id="loginLabel">登录 / 注册</span>
+            </div>
             <div class="nav-btn" id="downloadDocBtn">
                 <span class="icon">📥</span> 生成学习文档
             </div>
@@ -1446,6 +1461,26 @@
         quizModal.classList.add('show');
         quizTopic.focus();
     };
+    document.getElementById('topicPracticeBtn').onclick = function () { window.location.href = 'practice.html'; };
+    document.getElementById('resourcesBtn').onclick = function () { window.location.href = 'resources.html'; };
+    document.getElementById('rankBtn').onclick = function () { window.location.href = 'rank.html'; };
+    (function initSideLogin(){
+        var label = document.getElementById('loginLabel');
+        var btn = document.getElementById('loginBtnSide');
+        var u = null;
+        try { u = JSON.parse(localStorage.getItem('cPracticeUser') || 'null'); } catch(e) {}
+        if (u) label.textContent = (u.avatar || '👤') + ' ' + (u.nickname || '学员');
+        btn.onclick = function(){
+            if (u) {
+                if (confirm('当前登录：' + (u.nickname||'') + '\n\n确定退出登录吗？')) {
+                    localStorage.removeItem('cPracticeUser');
+                    location.reload();
+                }
+            } else {
+                window.location.href = 'login.html?redirect=index.html';
+            }
+        };
+    })();
     document.getElementById('cancelQuizBtn').onclick = () => quizModal.classList.remove('show');
     quizModal.addEventListener('click', e => { if (e.target === quizModal) quizModal.classList.remove('show'); });
     quizTopic.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('confirmQuizBtn').click(); });
