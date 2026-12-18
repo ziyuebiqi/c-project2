@@ -22,6 +22,18 @@
         {
             label: '数组下标访问', kind: 'array_expr',
             code: '#include <stdio.h>\nint main() {\n    int a[] = {7, 3, 12, 5, 9};\n    int r = a[2] + a[3];\n    printf("%d", r);\n    return 0;\n}'
+        },
+        {
+            label: '条件分支', kind: 'branch',
+            code: '#include <stdio.h>\nint main() {\n    int score = 85;\n    if (score >= 60) {\n        printf("及格");\n    } else {\n        printf("不及格");\n    }\n    return 0;\n}'
+        },
+        {
+            label: '循环结构', kind: 'loop',
+            code: '#include <stdio.h>\nint main() {\n    int sum = 0;\n    for (int i = 1; i <= 5; i++) {\n        sum += i;\n    }\n    printf("%d", sum);\n    return 0;\n}'
+        },
+        {
+            label: '基础语法', kind: 'basic',
+            code: '#include <stdio.h>\nint main() {\n    int a = 5, b = 3;\n    int c = a + b;\n    c = c * 2;\n    printf("%d", c);\n    return 0;\n}'
         }
     ];
 
@@ -46,6 +58,12 @@
         var hasArrDecl = /\b(?:int|char|float|double|long)\s+\w+\s*\[\s*\d*\s*\]\s*=\s*\{/.test(c);
         if (hasIndex && (hasArrDecl || /[+\-*=]/.test(c))) return 'array_expr';
         if (/for\s*\(/.test(c) && /\[\s*i\s*\]/.test(c) && /(sum|total|acc)/.test(c)) return 'array';
+        // 分支结构：if / else / switch
+        if (/\b(if|switch)\s*\(/.test(c)) return 'branch';
+        // 循环结构：for / while / do-while
+        if (/\b(for|while|do)\b/.test(c)) return 'loop';
+        // 基础语法：变量声明 + 赋值 + 表达式
+        if (/\b(int|char|float|double|long|short)\s+\w+\s*=/.test(c)) return 'basic';
         return 'generic';
     }
 
@@ -69,6 +87,37 @@
             });
         }
         return nums.length >= 2 ? nums : fallback;
+    }
+
+    /* 受限表达式求值：把变量名换成数值，只保留数字与运算符后计算 */
+    function safeEval(expr, vars) {
+        if (!expr) return null;
+        var e = String(expr).trim();
+        // 先把已知变量替换为括号包裹的数值（长名优先）
+        var names = Object.keys(vars).sort(function (a, b) { return b.length - a.length; });
+        names.forEach(function (n) {
+            e = e.replace(new RegExp('\\b' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g'), '(' + vars[n] + ')');
+        });
+        // 只接受数字、空白与基本运算符
+        if (!/^[\d\s+\-*/%().]+$/.test(e)) return null;
+        try { return Function('"use strict";return (' + e + ');')(); }
+        catch (err) { return null; }
+    }
+
+    /* 提取简单变量声明：int a = 5, b = 3; 返回 {names, values, types} */
+    function extractVars(code) {
+        var names = [], values = [], types = [];
+        var re = /\b(int|char|float|double|long|short)\s+([^;]+);/g, m;
+        while ((m = re.exec(code)) !== null) {
+            var type = m[1];
+            m[2].split(',').forEach(function (part) {
+                var mm = part.trim().match(/^(\w+)\s*=\s*(-?[\d.]+)/);
+                if (mm && names.indexOf(mm[1]) < 0) {
+                    names.push(mm[1]); values.push(Number(mm[2])); types.push(type);
+                }
+            });
+        }
+        return { names: names, values: values, types: types };
     }
 
     function buildList(code) {
@@ -275,6 +324,228 @@
             legend: '未匹配到特定算法模板，已按语句逐行拆解。可尝试链表逆置、指针交换、递归、数组求和等示例获得图示演示。' };
     }
 
+    /* 条件分支：if / if-else / switch，演示条件求值与走向 */
+    function buildBranch(code) {
+        var ev = extractVars(code);
+        var vars = {};
+        ev.names.forEach(function (n, i) { vars[n] = ev.values[i]; });
+        var lines = code.split('\n');
+        // 找第一行 if/switch 条件
+        var cond = '', condLine = 1, isSwitch = false, swVar = '';
+        for (var i = 0; i < lines.length; i++) {
+            var im = lines[i].match(/\bif\s*\(([^)]*)\)/);
+            var sm = lines[i].match(/\bswitch\s*\(([^)]*)\)/);
+            if (im) { cond = im[1].trim(); condLine = i + 1; break; }
+            if (sm) { cond = sm[1].trim(); swVar = cond; isSwitch = true; condLine = i + 1; break; }
+        }
+        if (!cond) cond = 'x >= 60';
+
+        var truthy, condEval;
+        if (isSwitch) {
+            // switch：取第一个 case 常量，判断是否命中
+            var cm = code.match(/\bcase\s+(-?\d+)\s*:/);
+            var caseVal = cm ? parseInt(cm[1], 10) : 0;
+            var swVal = vars[swVar];
+            if (swVal == null) {
+                var dm = code.match(new RegExp('\\b' + swVar + '\\s*=\\s*(-?\\d+)'));
+                swVal = dm ? parseInt(dm[1], 10) : caseVal;
+            }
+            truthy = (swVal === caseVal);
+            condEval = swVar + ' (' + swVal + ') ' + (truthy ? '==' : '!=') + ' case ' + caseVal;
+        } else {
+            var val = safeEval(cond, vars);
+            if (val == null) {
+                // 退化：尝试 a op b
+                var rm = cond.match(/(\w+)\s*(>=|<=|==|!=|>|<)\s*(-?\d+)/);
+                if (rm) {
+                    var a = vars[rm[1]];
+                    if (a == null) { var dm2 = code.match(new RegExp('\\b' + rm[1] + '\\s*=\\s*(-?\\d+)')); a = dm2 ? Number(dm2[1]) : 0; }
+                    var b = Number(rm[3]);
+                    val = ({ '>': a > b, '<': a < b, '>=': a >= b, '<=': a <= b, '==': a == b, '!=': a != b })[rm[2]];
+                }
+            }
+            truthy = !!val;
+            // 生成代入后的表达式串
+            var subs = cond;
+            Object.keys(vars).forEach(function (n) {
+                subs = subs.replace(new RegExp('\\b' + n + '\\b', 'g'), String(vars[n]));
+            });
+            condEval = subs + ' → ' + (truthy ? '真' : '假');
+        }
+
+        // 提取 printf 文案作为分支结果
+        var prints = [];
+        var pm = code.match(/printf\s*\(\s*"([^"]*)"/g) || [];
+        pm.forEach(function (p) { var q = p.match(/"([^"]*)"/); if (q) prints.push(q[1]); });
+        var trueOut = prints[0] || '执行 if 分支语句';
+        var falseOut = prints[1] || (isSwitch ? '执行 default 分支' : '执行 else 分支或跳过');
+
+        var steps = [];
+        function push(line, desc, phase, active) {
+            steps.push({ line: line, desc: desc, draw: {
+                kind: 'branch', vars: vars, names: ev.names.slice(), cond: cond,
+                condEval: condEval, truthy: truthy, isSwitch: isSwitch,
+                phase: phase, active: active, trueOut: trueOut, falseOut: falseOut,
+                condLine: condLine
+            }});
+        }
+        push(2, '初始化变量：' + (ev.names.length ? ev.names.map(function (n, i) { return n + ' = ' + ev.values[i]; }).join('，') : '无局部变量') + '。程序即将进行条件判断。', 'init', null);
+        push(condLine, '计算条件 ' + (isSwitch ? swVar : cond) + '：' + condEval + '。条件' + (truthy ? '成立' : '不成立') + '。', 'eval', null);
+        if (isSwitch) {
+            push(condLine + 1, truthy ? '命中 case ' + prints[0] + '：执行该 case 后的语句「' + trueOut + '」，遇到 break 跳出 switch。'
+                                     : '没有匹配的 case，进入 default：' + falseOut + '。', 'branch', truthy ? 'true' : 'false');
+        } else {
+            push(condLine + 1, truthy ? '条件为真 → 进入 if 分支：' + trueOut + '；else 分支被跳过。'
+                                     : '条件为假 → 跳过 if 分支，进入 else：' + falseOut + '。', 'branch', truthy ? 'true' : 'false');
+        }
+        return { heading: '条件分支：程序如何“做选择”', steps: steps,
+            legend: '菱形 = 判断条件；绿色路径 = 条件为真，粉色路径 = 条件为假，高亮的是本次实际执行的分支。' };
+    }
+
+    /* 循环结构：for / while，演示循环变量变化与每轮迭代 */
+    function buildLoop(code) {
+        var fh = code.match(/\bfor\s*\(\s*(?:(int|char|float|double)\s+)?(\w+)\s*=\s*(-?\d+)\s*;\s*([^;]+)\s*;\s*([^)]+)\)/);
+        var name, init, cond, update, loopLine;
+        var lines = code.split('\n');
+        if (fh) {
+            name = fh[2]; init = parseInt(fh[3], 10); cond = fh[4].trim(); update = fh[5].trim();
+            loopLine = lines.findIndex(function (l) { return /for\s*\(/.test(l); }) + 1;
+        } else {
+            // while：从声明取初值，从 while 条件取判断，从 ++/+= 取步长
+            var ev = extractVars(code);
+            name = ev.names[0] || 'i'; init = ev.values[0] != null ? ev.values[0] : 0;
+            var wh = code.match(/\bwhile\s*\(([^)]*)\)/);
+            cond = wh ? wh[1].trim() : (name + ' < 5');
+            update = name + '++';
+            loopLine = lines.findIndex(function (l) { return /while\s*\(/.test(l); }) + 1;
+        }
+        if (!loopLine) loopLine = 1;
+
+        // 模拟迭代（最多 8 轮，防止死循环）
+        var vars = {}; vars[name] = init;
+        var roundFrames = [], guard = 0, cur = init;
+        while (guard < 8) {
+            var val = safeEval(cond, vars);
+            if (val == null) {
+                var rm = cond.match(/(\w+)\s*(>=|<=|==|!=|>|<)\s*(-?\d+)/);
+                if (rm) {
+                    var b = Number(rm[3]);
+                    val = ({ '>': cur > b, '<': cur < b, '>=': cur >= b, '<=': cur <= b, '==': cur == b, '!=': cur != b })[rm[2]];
+                } else val = guard < 3;
+            }
+            if (!val) break;
+            roundFrames.push({ before: cur, pass: true });
+            // 推算步长
+            var delta = 1;
+            var inc = update.match(new RegExp('\\b' + name + '\\s*\\+=\\s*(\\d+)'));
+            var dec = update.match(new RegExp('\\b' + name + '\\s*-=\\s*(\\d+)'));
+            if (/\+\+/.test(update)) delta = 1;
+            else if (/--/.test(update)) delta = -1;
+            else if (inc) delta = parseInt(inc[1], 10);
+            else if (dec) delta = -parseInt(dec[1], 10);
+            cur += delta;
+            vars[name] = cur;
+            guard++;
+        }
+        var finalVal = cur;
+
+        var steps = [];
+        function push(line, desc, phase, round, hist, currentVal) {
+            steps.push({ line: line, desc: desc, draw: {
+                kind: 'loop', name: name, init: init, cond: cond, update: update,
+                phase: phase, round: round, total: roundFrames.length,
+                cur: currentVal, final: finalVal, hist: hist.slice(),
+                max: Math.max(roundFrames.length, 1)
+            }});
+        }
+        push(loopLine, '循环初始化：' + name + ' = ' + init + '，循环条件是 ' + cond + '，每次执行 ' + update + '。', 'init', 0, [], init);
+        var hist = [];
+        roundFrames.forEach(function (f, i) {
+            hist.push(f.before);
+            var nextVal = roundFrames[i + 1] ? roundFrames[i + 1].before : finalVal;
+            push(loopLine, '第 ' + (i + 1) + ' 轮：' + name + ' = ' + f.before + '，条件 ' + cond + ' 成立 → 执行循环体' + (fh ? '' : '（累加等）') + '。', 'body', i + 1, hist, f.before);
+            hist.push(nextVal);
+            push(loopLine, '第 ' + (i + 1) + ' 轮结束：执行 ' + update + '，' + name + ' 变为 ' + nextVal + '。', 'update', i + 1, hist, nextVal);
+        });
+        push(loopLine, '循环结束：共执行 ' + roundFrames.length + ' 轮，' + name + ' = ' + finalVal + '，条件不再成立，跳出循环。', 'done', roundFrames.length, hist, finalVal);
+        return { heading: '循环结构：重复执行与变量变化', steps: steps,
+            legend: '菱形 = 循环条件；每轮先判断条件，成立则执行循环体并更新变量，直到条件不成立才退出。' };
+    }
+
+    /* 基础语法：变量声明、赋值与表达式求值（逐行模拟） */
+    function buildBasic(code) {
+        var lines = code.split('\n');
+        var order = [], vars = {}, typeOf = {}, steps = [];
+        var sizeMap = { char: 1, short: 2, int: 4, long: 4, float: 4, double: 8 };
+        function subst(e) {
+            var s = String(e);
+            Object.keys(vars).sort(function (a, b) { return b.length - a.length; }).forEach(function (n) {
+                s = s.replace(new RegExp('\\b' + n + '\\b', 'g'), String(vars[n]));
+            });
+            return s;
+        }
+        function calc(raw) {
+            var after = subst(raw);
+            var v = safeEval(after, {});
+            if (v == null || !isFinite(v)) v = Number(after);
+            return { after: after, value: isNaN(v) ? 0 : v };
+        }
+        function snapshot(line, desc, changed, exprInfo) {
+            steps.push({ line: line, desc: desc, draw: {
+                kind: 'basic', names: order.slice(),
+                values: order.map(function (n) { return vars[n]; }),
+                types: order.map(function (n) { return typeOf[n] || 'int'; }),
+                changed: changed, exprInfo: exprInfo || null
+            }});
+        }
+        lines.forEach(function (l, i) {
+            var lineNo = i + 1;
+            // 变量声明（含初始化表达式）
+            var decl = l.match(/\b(int|char|float|double|long|short)\s+([^;]+);/);
+            if (decl) {
+                var type = decl[1], changedNames = [];
+                decl[2].split(',').forEach(function (part) {
+                    var mm = part.trim().match(/^(\w+)\s*=\s*(.+)$/);
+                    if (!mm) return;
+                    var nm = mm[1], r = calc(mm[2]);
+                    if (order.indexOf(nm) < 0) order.push(nm);
+                    vars[nm] = r.value; typeOf[nm] = type; changedNames.push(nm);
+                });
+                if (changedNames.length) {
+                    snapshot(lineNo, '声明并初始化变量：' + changedNames.map(function (n) {
+                        return n + ' = ' + vars[n] + '（' + typeOf[n] + '，占 ' + (sizeMap[typeOf[n]] || 4) + ' 字节）';
+                    }).join('，') + '。变量就是一块有名字的内存空间，声明时确定类型和大小。', changedNames[changedNames.length - 1], null);
+                }
+                return;
+            }
+            // 纯赋值语句
+            var am = l.match(/^\s*(\w+)\s*=\s*([^;]+);/);
+            if (am && vars[am[1]] != null && !/^(printf|return|if|for|while|scanf)$/.test(am[1])) {
+                var nm = am[1], raw = am[2].trim(), before = vars[nm];
+                var r = calcExpr(raw, vars);
+                vars[nm] = r.value;
+                snapshot(lineNo, '执行 ' + nm + ' = ' + raw + '：代入变量得 ' + r.subs + ' = ' + r.value +
+                    '，把结果写入 ' + nm + '（' + before + ' → ' + r.value + '）。', nm,
+                    { name: nm, expr: raw, subs: r.subs, before: before, after: r.value });
+            }
+        });
+        if (!steps.length) {
+            snapshot(1, '这段代码没有可拆解的变量声明。试着写 int a = 5; int b = 3; int c = a + b; 看变量如何一步步变化。', null, null);
+        }
+        function calcExpr(raw, vs) {
+            var subs = raw;
+            Object.keys(vs).sort(function (a, b) { return b.length - a.length; }).forEach(function (n) {
+                subs = subs.replace(new RegExp('\\b' + n + '\\b', 'g'), String(vs[n]));
+            });
+            var v = safeEval(subs, {});
+            if (v == null || !isFinite(v)) v = Number(subs);
+            if (isNaN(v)) v = 0;
+            return { subs: subs, value: v };
+        }
+        return { heading: '基础语法：变量、类型与表达式求值', steps: steps,
+            legend: '每个卡片是一个变量格子：显示变量名、类型、占用字节和当前值；赋值时高亮被修改的变量并展示表达式代入过程。' };
+    }
+
     function build(code) {
         var kind = detect(code);
         if (kind === 'list') return buildList(code);
@@ -282,6 +553,9 @@
         if (kind === 'recursion') return buildRecursion(code);
         if (kind === 'array_expr') return buildArrayExpr(code);
         if (kind === 'array') return buildArray(code);
+        if (kind === 'branch') return buildBranch(code);
+        if (kind === 'loop') return buildLoop(code);
+        if (kind === 'basic') return buildBasic(code);
         return buildGeneric(code);
     }
 
@@ -536,6 +810,113 @@
         return s;
     }
 
+    function renderBranch(d) {
+        var s = '<svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg">';
+        s += '<defs>' + arrow('ah-br-y', C.back) + arrow('ah-br-n', C.curr) + '</defs>';
+        s += '<text x="24" y="26" font-size="14" fill="' + C.ink + '" font-weight="600">' +
+             (d.isSwitch ? 'switch 分支：匹配 case' : 'if / else 分支：条件决定走向') + '</text>';
+        var truthy = d.truthy;
+        // 条件节点（菱形）
+        var cx = 450, cy = 92;
+        s += '<polygon points="' + cx + ',' + (cy - 46) + ' ' + (cx + 190) + ',' + cy + ' ' + cx + ',' + (cy + 46) + ' ' + (cx - 190) + ',' + cy + '" fill="rgba(139,92,246,.14)" stroke="#a78bfa" stroke-width="2"/>';
+        s += '<text x="' + cx + '" y="' + (cy - 4) + '" font-size="13" fill="' + C.ink + '" text-anchor="middle">' + esc(d.cond.length > 28 ? d.cond.slice(0, 27) + '…' : d.cond) + '</text>';
+        s += '<text x="' + cx + '" y="' + (cy + 18) + '" font-size="12" fill="#c4b5fd" text-anchor="middle">' + esc(d.condEval) + '</text>';
+        // 两条引线
+        var activeYes = d.active === 'true', activeNo = d.active === 'false';
+        s += '<text x="255" y="' + (cy - 6) + '" font-size="12" fill="' + (activeYes ? C.back : C.dim) + '" text-anchor="middle" font-weight="600">' + (d.isSwitch ? '命中' : '真') + '</text>';
+        s += '<text x="645" y="' + (cy - 6) + '" font-size="12" fill="' + (activeNo ? C.curr : C.dim) + '" text-anchor="middle" font-weight="600">' + (d.isSwitch ? '否则' : '假') + '</text>';
+        s += '<path d="M ' + (cx - 190) + ' ' + cy + ' H 210 V 178" fill="none" stroke="' + (activeYes ? C.back : C.dim) +
+             '" stroke-width="' + (activeYes ? 2.6 : 1.5) + '" marker-end="url(#ah-br-y)"/>';
+        s += '<path d="M ' + (cx + 190) + ' ' + cy + ' H 690 V 178" fill="none" stroke="' + (activeNo ? C.curr : C.dim) +
+             '" stroke-width="' + (activeNo ? 2.6 : 1.5) + '" marker-end="url(#ah-br-n)"/>';
+        // 左框：if 分支
+        s += '<rect x="90" y="180" width="240" height="78" rx="12" fill="' + (activeYes ? 'rgba(74,222,128,.14)' : C.node) +
+             '" stroke="' + (activeYes ? C.back : 'rgba(148,163,184,.35)') + '" stroke-width="' + (activeYes ? 2.6 : 1.6) + '"/>';
+        s += '<text x="210" y="207" font-size="12" fill="' + (activeYes ? C.back : C.sub) + '" text-anchor="middle" font-weight="600">' + (d.isSwitch ? 'case 分支' : 'if 分支 { }') + '</text>';
+        s += '<text x="210" y="236" font-size="13" fill="' + C.ink + '" text-anchor="middle">' + esc(d.trueOut.length > 18 ? d.trueOut.slice(0, 17) + '…' : d.trueOut) + '</text>';
+        // 右框：else 分支
+        s += '<rect x="570" y="180" width="240" height="78" rx="12" fill="' + (activeNo ? 'rgba(248,113,113,.14)' : C.node) +
+             '" stroke="' + (activeNo ? C.curr : 'rgba(148,163,184,.35)') + '" stroke-width="' + (activeNo ? 2.6 : 1.6) + '"/>';
+        s += '<text x="690" y="207" font-size="12" fill="' + (activeNo ? C.curr : C.sub) + '" text-anchor="middle" font-weight="600">' + (d.isSwitch ? 'default 分支' : 'else 分支 { }') + '</text>';
+        s += '<text x="690" y="236" font-size="13" fill="' + C.ink + '" text-anchor="middle">' + esc(d.falseOut.length > 18 ? d.falseOut.slice(0, 17) + '…' : d.falseOut) + '</text>';
+        // 当前走的结果标记
+        if (d.active) {
+            var bx = activeYes ? 210 : 690, bc = activeYes ? C.back : C.curr;
+            s += '<text x="' + bx + '" y="278" font-size="11" fill="' + bc + '" text-anchor="middle" font-weight="600">▶ 本次执行这里</text>';
+        }
+        s += '</svg>';
+        return s;
+    }
+
+    function renderLoop(d) {
+        var s = '<svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg">';
+        s += '<defs>' + arrow('ah-lo-back', C.edge) + '</defs>';
+        s += '<text x="24" y="26" font-size="14" fill="' + C.ink + '" font-weight="600">循环：判断 → 执行 → 更新 → 再判断</text>';
+        s += '<text x="876" y="26" font-size="12" fill="' + C.ptr + '" text-anchor="end">' + esc(d.name) + ' = ' + esc(d.cur) + ' ｜ 共 ' + esc(d.total) + ' 轮</text>';
+        // 循环条件菱形
+        var cx = 200, cy = 110;
+        s += '<polygon points="' + cx + ',' + (cy - 44) + ' ' + (cx + 130) + ',' + cy + ' ' + cx + ',' + (cy + 44) + ' ' + (cx - 130) + ',' + cy + '" fill="rgba(139,92,246,.14)" stroke="#a78bfa" stroke-width="2"/>';
+        s += '<text x="' + cx + '" y="' + (cy + 4) + '" font-size="12" fill="' + C.ink + '" text-anchor="middle">' + esc(d.cond.length > 18 ? d.cond.slice(0, 17) + '…' : d.cond) + '</text>';
+        // 循环体框
+        s += '<path d="M ' + (cx + 130) + ' ' + cy + ' H 400" fill="none" stroke="' + (d.phase === 'body' ? C.back : C.dim) +
+             '" stroke-width="' + (d.phase === 'body' ? 2.6 : 1.5) + '" marker-end="url(#ah-lo-back)"/>';
+        s += '<text x="360" y="' + (cy - 8) + '" font-size="11" fill="' + (d.phase === 'body' ? C.back : C.dim) + '" text-anchor="middle">成立</text>';
+        s += '<rect x="404" y="76" width="200" height="68" rx="12" fill="' + (d.phase === 'body' ? 'rgba(74,222,128,.14)' : C.node) +
+             '" stroke="' + (d.phase === 'body' ? C.back : 'rgba(148,163,184,.35)') + '" stroke-width="' + (d.phase === 'body' ? 2.6 : 1.6) + '"/>';
+        s += '<text x="504" y="103" font-size="12" fill="' + (d.phase === 'body' ? C.back : C.sub) + '" text-anchor="middle" font-weight="600">循环体 { }</text>';
+        s += '<text x="504" y="128" font-size="12" fill="' + C.ink + '" text-anchor="middle">' + esc(d.name) + ' = ' + esc(d.cur == null ? '—' : d.cur) + '</text>';
+        // 更新框
+        s += '<rect x="664" y="76" width="190" height="68" rx="12" fill="' + (d.phase === 'update' ? 'rgba(34,211,238,.14)' : C.node) +
+             '" stroke="' + (d.phase === 'update' ? '#22d3ee' : 'rgba(148,163,184,.35)') + '" stroke-width="' + (d.phase === 'update' ? 2.6 : 1.6) + '"/>';
+        s += '<text x="759" y="103" font-size="12" fill="' + (d.phase === 'update' ? '#67e8f9' : C.sub) + '" text-anchor="middle" font-weight="600">更新变量</text>';
+        s += '<text x="759" y="128" font-size="12" fill="' + C.ink + '" text-anchor="middle">' + esc(d.update) + '</text>';
+        s += '<path d="M 604 110 H 658" fill="none" stroke="' + C.dim + '" stroke-width="1.5" marker-end="url(#ah-lo-back)"/>';
+        // 回边
+        s += '<path d="M 759 144 V 208 H 200 V 156" fill="none" stroke="' + C.edge + '" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah-lo-back)"/>';
+        s += '<text x="480" y="202" font-size="11" fill="' + C.edge + '" text-anchor="middle">回到条件判断（下一轮）</text>';
+        // 直方图：每轮循环变量的值
+        var hist = d.hist.filter(function (v, i, arr) { return i === 0 || v !== arr[i - 1]; });
+        s += '<text x="24" y="248" font-size="11.5" fill="' + C.sub + '">' + esc(d.name) + ' 每轮取值：</text>';
+        var cells = hist.slice(0, 10);
+        cells.forEach(function (v, i) {
+            var x = 150 + i * 62;
+            s += '<rect x="' + x + '" y="232" width="52" height="30" rx="8" fill="rgba(30,41,59,.8)" stroke="rgba(96,165,250,.5)" stroke-width="1.4"/>';
+            s += '<text x="' + (x + 26) + '" y="252" font-size="14" fill="' + C.ink + '" font-weight="600" text-anchor="middle">' + esc(v) + '</text>';
+        });
+        if (d.phase === 'done') s += '<text x="876" y="252" font-size="11.5" fill="' + C.curr + '" text-anchor="end">条件不成立 → 退出，' + esc(d.name) + ' = ' + esc(d.final) + '</text>';
+        s += '</svg>';
+        return s;
+    }
+
+    function renderBasic(d) {
+        var s = '<svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg">';
+        s += '<text x="24" y="26" font-size="14" fill="' + C.ink + '" font-weight="600">变量格子：类型 · 字节 · 当前值</text>';
+        var n = d.names.length;
+        if (!n) { s += '<text x="450" y="160" font-size="14" fill="' + C.sub + '" text-anchor="middle">没有可展示的变量</text></svg>'; return s; }
+        var bw = Math.min(168, 720 / n), gap = 20;
+        var total = n * bw + (n - 1) * gap, sx = (900 - total) / 2;
+        var sizeMap = { char: 1, short: 2, int: 4, long: 4, float: 4, double: 8 };
+        d.names.forEach(function (nm, i) {
+            var x = sx + i * (bw + gap), hi = (d.changed === nm);
+            var type = d.types[i] || 'int', bytes = sizeMap[type] || 4;
+            s += '<rect x="' + x + '" y="70" width="' + bw + '" height="120" rx="14" fill="' + (hi ? 'rgba(139,92,246,.16)' : C.node) +
+                 '" stroke="' + (hi ? '#a78bfa' : 'rgba(96,165,250,.5)') + '" stroke-width="' + (hi ? 2.8 : 1.6) + '"/>';
+            s += '<text x="' + (x + bw / 2) + '" y="96" font-size="13" fill="' + C.sub + '" text-anchor="middle">' + esc(nm) + '</text>';
+            s += '<text x="' + (x + bw / 2) + '" y="120" font-size="11" fill="#67e8f9" text-anchor="middle">' + esc(type) + ' · ' + bytes + ' 字节</text>';
+            s += '<text x="' + (x + bw / 2) + '" y="160" font-size="28" font-weight="700" fill="' + (hi ? '#c4b5fd' : C.ink) + '" text-anchor="middle">' + esc(d.values[i]) + '</text>';
+            if (hi) s += '<text x="' + (x + bw / 2) + '" y="250" font-size="11" fill="#a78bfa" text-anchor="middle">↑ 本次修改</text>';
+        });
+        // 表达式求值条
+        if (d.exprInfo) {
+            var e = d.exprInfo;
+            s += '<rect x="24" y="258" width="852" height="34" rx="10" fill="rgba(139,92,246,.10)" stroke="rgba(139,92,246,.3)"/>';
+            s += '<text x="40" y="280" font-size="12.5" fill="' + C.ink + '">' + esc(e.name) + ' = ' + esc(e.expr) + ' → 代入 ' + esc(e.subs) +
+                 ' = <tspan fill="#c4b5fd" font-weight="700">' + esc(e.after) + '</tspan></text>';
+        }
+        s += '</svg>';
+        return s;
+    }
+
     function renderDraw(d) {
         if (!d) return '';
         if (d.kind === 'list') return renderList(d);
@@ -543,6 +924,9 @@
         if (d.kind === 'stack') return renderStack(d);
         if (d.kind === 'array') return renderArray(d);
         if (d.kind === 'array_expr') return renderArrayExpr(d);
+        if (d.kind === 'branch') return renderBranch(d);
+        if (d.kind === 'loop') return renderLoop(d);
+        if (d.kind === 'basic') return renderBasic(d);
         return '';
     }
 
@@ -641,6 +1025,18 @@
             }
             if (d.result != null) chips.push('<span class="var-chip">结果 = <b>' + esc(d.result) + '</b></span>');
             vb.innerHTML = chips.join('');
+        } else if (step.draw && step.draw.kind === 'loop') {
+            var d = step.draw;
+            var chips = ['<span class="var-chip">' + esc(d.name) + ' = <b>' + esc(d.cur) + '</b></span>',
+                         '<span class="var-chip">条件 <b>' + esc(d.cond) + '</b></span>'];
+            if (d.hist && d.hist.length) chips.push('<span class="var-chip">取值 <b>' + d.hist.filter(function (v, i, a) { return i === 0 || v !== a[i - 1]; }).join(' → ') + '</b></span>');
+            vb.innerHTML = chips.join('');
+        } else if (step.draw && step.draw.kind === 'branch') {
+            var d = step.draw;
+            var bchips = ['<span class="var-chip">条件 <b>' + esc(d.cond) + '</b></span>',
+                          '<span class="var-chip">结果 <b style="color:' + (d.truthy ? '#4ade80' : '#f87171') + '">' + (d.truthy ? '真' : '假') + '</b></span>'];
+            if (d.names && d.names.length) bchips.push('<span class="var-chip">' + d.names.map(function (n, i) { return esc(n) + '=' + esc(step.draw.vars[n]); }).join('，') + '</span>');
+            vb.innerHTML = bchips.join('');
         } else if (step.draw && step.draw.names) {
             vb.innerHTML = step.draw.names.map(function (nm, k) {
                 return '<span class="var-chip"><b>' + esc(nm) + '</b> = ' + esc(step.draw.values[k]) + '</span>';
@@ -676,7 +1072,7 @@
         vizHeading.textContent = current.heading;
         buildVizDOM(current);
         go(0);
-        var nameMap = { list: '链表逆置', swap: '指针交换', recursion: '递归', array_expr: '数组下标与内存地址', array: '数组遍历', generic: '逐行解析' };
+        var nameMap = { list: '链表逆置', swap: '指针交换', recursion: '递归', array_expr: '数组下标与内存地址', array: '数组遍历', branch: '条件分支', loop: '循环结构', basic: '基础语法', generic: '逐行解析' };
         var kind = detect(code);
         detectHint.innerHTML = '✅ 已识别为 <b>' + nameMap[kind] + '</b> 模式，共生成 <b>' + current.steps.length + '</b> 个步骤。点击「下一步」逐帧观察，也可用 ← → 方向键翻页。';
     };
