@@ -59,6 +59,8 @@
         background: linear-gradient(120deg, #ffffff 30%, #a855f7 70%, #22d3ee 100%);
         -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
     .hero p { font-size: 13.5px; line-height: 1.8; color: rgba(148,163,184,0.9); max-width: 880px; }
+    .hero b { color: #c4b5fd; font-weight: 600; }
+    .hero code { font-family:"Cascadia Code",Consolas,monospace; font-size:12.5px; color:#67e8f9; padding:1px 5px; border-radius:5px; background:rgba(34,211,238,.09); }
 
     /* 布局 */
     .workspace { display: grid; grid-template-columns: 400px 1fr; gap: 18px; align-items: start; }
@@ -151,7 +153,7 @@
     <section class="hero">
         <span class="badge">STEP BY STEP · 看懂难代码</span>
         <h1>把代码拆成一步步的动画</h1>
-        <p>粘贴一段难理解的 C 代码，点「生成解析」，就能像演示一样看到节点、指针和变量如何一步步变化。支持链表逆置、指针交换、递归、数组遍历等经典难点；点「下一步」逐帧观察，配合代码高亮，真正看懂每一行在做什么。</p>
+        <p>粘贴一段难理解的 C 代码，点「生成解析」，就能像演示一样看到节点、指针和变量如何一步步变化。支持链表逆置、指针交换、递归、数组遍历与 <b>数组下标访问</b>；其中 <code>a[2]+a[3]</code> 会从逻辑数组和内存地址两个维度对照演示，点「下一步」逐帧看懂 <code>&amp;a[i] = 基址 + i × 元素字节数</code>。</p>
     </section>
 
     <div class="workspace">
