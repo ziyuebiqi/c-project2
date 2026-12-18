@@ -18,6 +18,10 @@
         {
             label: '数组求和', kind: 'array',
             code: '#include <stdio.h>\nint main() {\n    int arr[] = {3, 1, 4, 2};\n    int sum = 0;\n    for (int i = 0; i < 4; i++) {\n        sum += arr[i];\n    }\n    printf("%d", sum);\n    return 0;\n}'
+        },
+        {
+            label: '数组下标访问', kind: 'array_expr',
+            code: '#include <stdio.h>\nint main() {\n    int a[] = {7, 3, 12, 5, 9};\n    int r = a[2] + a[3];\n    printf("%d", r);\n    return 0;\n}'
         }
     ];
 
@@ -27,12 +31,20 @@
         });
     }
 
+    function hexAddr(n) {
+        return '0x' + Number(n).toString(16).toUpperCase().padStart(4, '0');
+    }
+
     /* ---------- 模式识别 ---------- */
     function detect(code) {
         var c = code.replace(/\s+/g, ' ');
         if (/->next/.test(c) && /prev/.test(c) && /(curr|current|p)/.test(c)) return 'list';
         if (/(swap|exchange)/i.test(c) && /\*\s*(a|b|x|y)/.test(c) && /temp/.test(c)) return 'swap';
         if (/(factorial|fact|fib|递归)/i.test(c) && /return[^;]*\b(factorial|fact|fib)\s*\(/.test(c)) return 'recursion';
+        // 数组下标访问：a[2] + a[3]、int a[]={...}; x=a[2] 等
+        var hasIndex = /\b\w+\s*\[\s*\d+\s*\]/.test(c);
+        var hasArrDecl = /\b(?:int|char|float|double|long)\s+\w+\s*\[\s*\d*\s*\]\s*=\s*\{/.test(c);
+        if (hasIndex && (hasArrDecl || /[+\-*=]/.test(c))) return 'array_expr';
         if (/for\s*\(/.test(c) && /\[\s*i\s*\]/.test(c) && /(sum|total|acc)/.test(c)) return 'array';
         return 'generic';
     }
@@ -149,6 +161,92 @@
             legend: '高亮格子 = 当前访问的 arr[i]；右侧显示 sum 的实时变化。' };
     }
 
+    /* 数组下标访问：同时展示「逻辑数组」与「内存地址」两个维度 */
+    function buildArrayExpr(code) {
+        var declRe = /\b(int|char|float|double|long)\s+(\w+)\s*\[\s*\d*\s*\]\s*=\s*\{([^}]*)\}/;
+        var decl = code.match(declRe);
+        var type = decl ? decl[1] : 'int';
+        var name, vals;
+        if (decl) {
+            name = decl[2];
+            vals = decl[3].split(',').map(function (x) { return Number(x.trim()); })
+                .filter(function (x) { return !isNaN(x); });
+        } else {
+            var first = code.match(/\b(\w+)\s*\[\s*(\d+)\s*\]/);
+            name = first ? first[1] : 'a';
+            vals = [7, 3, 12, 5, 9, 18, 21, 4]; // 未声明时用示例值演示地址换算
+        }
+        if (!vals.length) vals = [7, 3, 12, 5, 9];
+
+        var sizeMap = { char: 1, int: 4, float: 4, double: 8, long: 4 };
+        var size = sizeMap[type] || 4;
+        var base = 0x1000;
+        var escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        var idxRe = new RegExp('\\b' + escaped + '\\s*\\[\\s*(\\d+)\\s*\\]', 'g');
+        var oneRe = new RegExp('\\b' + escaped + '\\s*\\[\\s*\\d+\\s*\\]');
+        var indices = [], m;
+        while ((m = idxRe.exec(code)) !== null) {
+            var ix = parseInt(m[1], 10);
+            if (indices.indexOf(ix) < 0) indices.push(ix);
+        }
+        if (!indices.length) indices = [2, 3];
+        indices.forEach(function (ix) {
+            while (vals.length <= ix) vals.push(vals.length * 3 + 1);
+        });
+
+        var lines = code.split('\n');
+        var declLine = 1, exprLine = 1, expr = name + '[' + indices[0] + ']';
+        lines.forEach(function (l, i) {
+            if (decl && l.indexOf(decl[0]) >= 0) declLine = i + 1;
+            if (oneRe.test(l)) { exprLine = i + 1; expr = l.trim(); }
+        });
+        var opM = expr.match(/[+\-*/]/);
+        var op = opM ? opM[0] : '+';
+        var result = vals[indices[0]];
+        for (var k = 1; k < indices.length; k++) {
+            if (op === '-') result -= vals[indices[k]];
+            else if (op === '*') result *= vals[indices[k]];
+            else result += vals[indices[k]];
+        }
+
+        var steps = [];
+        function push(line, desc, active, read, addr, resultVal, phase, note) {
+            steps.push({ line: line, desc: desc, draw: {
+                kind: 'array_expr', name: name, type: type, size: size, base: base,
+                vals: vals.slice(), indices: indices.slice(), expr: expr,
+                active: active, read: read.slice(), addr: addr,
+                result: resultVal, phase: phase, note: note,
+                declared: !!decl, op: op
+            }});
+        }
+
+        var initDesc = decl
+            ? '识别到数组 ' + name + '：它在内存里是一段连续空间，首元素 &' + name + '[0] 的地址作为基址 ' + hexAddr(base) + '。'
+            : '未检测到数组初始化，这里用示例值演示：' + name + ' = [' + vals.join('、') + ']，基址 ' + hexAddr(base) + '。';
+        push(declLine, initDesc, null, [], null, null, 'init',
+            '&' + name + '[0] = ' + hexAddr(base) + '，每个 ' + type + ' 占 ' + size + ' 字节。');
+
+        var read = [];
+        indices.forEach(function (ix) {
+            var addr = base + ix * size;
+            push(exprLine, '解析 ' + name + '[' + ix + ']：下标不是内存位置，要先换算成地址。',
+                ix, read.slice(), addr, null, 'addr',
+                '&' + name + '[' + ix + '] = ' + hexAddr(base) + ' + ' + ix + '×' + size + ' = ' + hexAddr(addr));
+            read.push(ix);
+            push(exprLine, '按地址 ' + hexAddr(addr) + ' 取数据：' + name + '[' + ix + '] = ' + vals[ix] + '。',
+                ix, read.slice(), addr, null, 'read',
+                '地址 ' + hexAddr(addr) + ' 中的值是 ' + vals[ix] + '。');
+        });
+
+        var parts = indices.map(function (ix) { return name + '[' + ix + ']=' + vals[ix]; });
+        push(exprLine, '表达式计算完成：' + parts.join('、') + '，结果 = ' + result + '。',
+            null, indices.slice(), null, result, 'sum',
+            parts.join(' ' + op + ' ') + ' = ' + result);
+
+        return { heading: '数组下标访问：逻辑视图 ↔ 内存地址', steps: steps,
+            legend: '左边是程序员看到的数组下标，右边是内存中的连续地址；&a[i] = 基址 + i × 元素字节数。' };
+    }
+
     function buildGeneric(code) {
         var lines = code.split('\n').filter(function (l) { return l.trim() !== ''; });
         var steps = [];
@@ -182,6 +280,7 @@
         if (kind === 'list') return buildList(code);
         if (kind === 'swap') return buildSwap(code);
         if (kind === 'recursion') return buildRecursion(code);
+        if (kind === 'array_expr') return buildArrayExpr(code);
         if (kind === 'array') return buildArray(code);
         return buildGeneric(code);
     }
@@ -357,12 +456,93 @@
         return s;
     }
 
+    function renderArrayExpr(d) {
+        var n = d.vals.length;
+        var H = Math.max(400, 300 + n * 30);
+        var memH = Math.max(220, 78 + n * 32);
+        var s = '<svg viewBox="0 0 900 ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+        s += '<defs>' + arrow('ah-expr-curr', C.curr) + arrow('ah-expr-read', C.ptr) + '</defs>';
+
+        s += '<text x="24" y="30" font-size="15" fill="' + C.ink + '" font-weight="600">数组下标访问：两个维度对照</text>';
+        s += '<text x="876" y="30" font-size="11" fill="' + C.sub + '" text-anchor="end">' + esc(d.expr) + '</text>';
+
+        // 面板底色
+        s += '<rect x="24" y="54" width="466" height="220" rx="14" fill="rgba(255,255,255,.025)" stroke="rgba(148,163,184,.16)"/>';
+        s += '<rect x="510" y="54" width="366" height="' + memH + '" rx="14" fill="rgba(255,255,255,.025)" stroke="rgba(148,163,184,.16)"/>';
+        s += '<text x="40" y="82" font-size="13" fill="' + C.ink + '" font-weight="600">① 你看到的数组（逻辑视图）</text>';
+        s += '<text x="474" y="82" font-size="10.5" fill="' + C.dim + '" text-anchor="end">下标 i = 第 i 个格子</text>';
+        s += '<text x="526" y="82" font-size="13" fill="' + C.ink + '" font-weight="600">② 内存里的样子（地址视图）</text>';
+        s += '<text x="526" y="106" font-size="11" fill="' + C.sub + '">' + esc(d.type) + ' 占 ' + d.size + ' 字节 ｜ 基址 &' + esc(d.name) + '[0] = ' + hexAddr(d.base) + '</text>';
+
+        // 逻辑视图格子位置
+        var cw = Math.min(76, 430 / n), gap = 8;
+        var total = n * cw + (n - 1) * gap;
+        var sx = 42 + (430 - total) / 2;
+        var ly = 128, lh = 72;
+        function lx(i) { return sx + i * (cw + gap); }
+        function lcx(i) { return lx(i) + cw / 2; }
+        // 内存视图行位置
+        var ry0 = 122, rh = 26, rgap = 6;
+        function ry(i) { return ry0 + i * (rh + rgap); }
+
+        // 连接线：把被访问的逻辑下标指向对应内存地址
+        [].concat(d.read, d.active == null ? [] : [d.active]).forEach(function (i) {
+            if (i == null || i < 0 || i >= n) return;
+            var isActive = (d.active === i);
+            var color = isActive ? C.curr : C.ptr;
+            var mark = isActive ? 'url(#ah-expr-curr)' : 'url(#ah-expr-read)';
+            var x1 = lcx(i), y1 = ly + lh;
+            var x2 = 616, y2 = ry(i) + rh / 2;
+            s += '<path d="M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + (y1 + 42) + ' ' + (x2 - 54) + ' ' + y2 + ' ' + x2 + ' ' + y2 +
+                 '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-dasharray="5 4" marker-end="' + mark + '" opacity="0.9"/>';
+        });
+
+        // 逻辑数组
+        for (var i = 0; i < n; i++) {
+            var active = (d.active === i), read = (d.read.indexOf(i) >= 0);
+            var stroke = active ? C.curr : (read ? C.ptr : 'rgba(96,165,250,.5)');
+            var fill = active ? 'rgba(248,113,113,.16)' : (read ? 'rgba(52,211,153,.14)' : C.node);
+            s += '<text x="' + lcx(i) + '" y="' + (ly - 10) + '" font-size="11" fill="' + (active ? C.curr : C.sub) +
+                 '" text-anchor="middle">i = ' + i + '</text>';
+            s += '<rect x="' + lx(i) + '" y="' + ly + '" width="' + cw + '" height="' + lh + '" rx="10" fill="' + fill +
+                 '" stroke="' + stroke + '" stroke-width="' + (active || read ? 2.6 : 1.5) + '"/>';
+            s += '<text x="' + lcx(i) + '" y="' + (ly + 28) + '" font-size="11" fill="' + C.sub + '" text-anchor="middle">' + esc(d.name) + '[' + i + ']</text>';
+            s += '<text x="' + lcx(i) + '" y="' + (ly + 56) + '" font-size="21" font-weight="700" fill="' + C.ink + '" text-anchor="middle">' + esc(d.vals[i]) + '</text>';
+        }
+        s += '<text x="40" y="248" font-size="11" fill="' + C.dim + '">连续存放：' + d.vals.map(function (v, i) { return i + '→' + v; }).join('  ') + '</text>';
+
+        // 内存地址行
+        for (var j = 0; j < n; j++) {
+            var y = ry(j), act = (d.active === j), rd = (d.read.indexOf(j) >= 0);
+            var mStroke = act ? C.curr : (rd ? C.ptr : 'rgba(148,163,184,.32)');
+            var mFill = act ? 'rgba(248,113,113,.16)' : (rd ? 'rgba(52,211,153,.14)' : C.node);
+            s += '<text x="526" y="' + (y + 18) + '" font-size="11.5" fill="' + (act || rd ? mStroke : C.sub) + '">' + hexAddr(d.base + j * d.size) + '</text>';
+            s += '<rect x="620" y="' + y + '" width="94" height="' + rh + '" rx="6" fill="' + mFill + '" stroke="' + mStroke + '" stroke-width="' + (act || rd ? 2.2 : 1.3) + '"/>';
+            s += '<text x="667" y="' + (y + 18) + '" font-size="13" fill="' + C.ink + '" text-anchor="middle">' + esc(d.vals[j]) + '</text>';
+            s += '<text x="728" y="' + (y + 18) + '" font-size="10.5" fill="' + C.dim + '">+' + (j * d.size) + 'B</text>';
+            s += '<text x="864" y="' + (y + 18) + '" font-size="10.5" fill="' + (act || rd ? mStroke : C.dim) + '" text-anchor="end">&' + esc(d.name) + '[' + j + ']</text>';
+        }
+
+        // 底部表达式与提示
+        var yBar = H - 78;
+        s += '<rect x="24" y="' + yBar + '" width="852" height="50" rx="12" fill="rgba(139,92,246,.10)" stroke="rgba(139,92,246,.30)"/>';
+        var valueText = d.indices.map(function (ix) { return esc(d.name) + '[' + ix + ']=' + esc(d.vals[ix]); }).join('、');
+        s += '<text x="42" y="' + (yBar + 31) + '" font-size="15" fill="' + C.ink + '">' + valueText +
+             (d.result != null ? '  <tspan fill="#c4b5fd" font-weight="700">= ' + esc(d.result) + '</tspan>' : '') + '</text>';
+        var phaseName = { init: '识别数组', addr: '换算地址', read: '读取内存', sum: '计算完成' }[d.phase] || d.phase;
+        s += '<text x="858" y="' + (yBar + 31) + '" font-size="11.5" fill="#c4b5fd" text-anchor="end">' + phaseName + '</text>';
+        s += '<text x="24" y="' + (H - 14) + '" font-size="11.5" fill="' + C.sub + '">' + esc(d.note) + '</text>';
+        s += '</svg>';
+        return s;
+    }
+
     function renderDraw(d) {
         if (!d) return '';
         if (d.kind === 'list') return renderList(d);
         if (d.kind === 'vars') return renderVars(d);
         if (d.kind === 'stack') return renderStack(d);
         if (d.kind === 'array') return renderArray(d);
+        if (d.kind === 'array_expr') return renderArrayExpr(d);
         return '';
     }
 
@@ -453,6 +633,14 @@
             if (step.draw.ptr != null) parts.push('next → ' + step.draw.vals[step.draw.ptr]);
             else parts.push('next → 未赋值');
             vb.innerHTML = parts.map(function (p) { return '<span class="var-chip">' + esc(p) + '</span>'; }).join('');
+        } else if (step.draw && step.draw.kind === 'array_expr') {
+            var d = step.draw, chips = ['<span class="var-chip"><b>' + esc(d.name) + '</b> = [' + d.vals.map(esc).join(', ') + ']</span>'];
+            if (d.active != null && d.addr != null) {
+                chips.push('<span class="var-chip">&' + esc(d.name) + '[' + d.active + '] = <b>' + hexAddr(d.addr) + '</b></span>');
+                chips.push('<span class="var-chip">' + esc(d.name) + '[' + d.active + '] = <b>' + esc(d.vals[d.active]) + '</b></span>');
+            }
+            if (d.result != null) chips.push('<span class="var-chip">结果 = <b>' + esc(d.result) + '</b></span>');
+            vb.innerHTML = chips.join('');
         } else if (step.draw && step.draw.names) {
             vb.innerHTML = step.draw.names.map(function (nm, k) {
                 return '<span class="var-chip"><b>' + esc(nm) + '</b> = ' + esc(step.draw.values[k]) + '</span>';
@@ -488,7 +676,7 @@
         vizHeading.textContent = current.heading;
         buildVizDOM(current);
         go(0);
-        var nameMap = { list: '链表逆置', swap: '指针交换', recursion: '递归', array: '数组遍历', generic: '逐行解析' };
+        var nameMap = { list: '链表逆置', swap: '指针交换', recursion: '递归', array_expr: '数组下标与内存地址', array: '数组遍历', generic: '逐行解析' };
         var kind = detect(code);
         detectHint.innerHTML = '✅ 已识别为 <b>' + nameMap[kind] + '</b> 模式，共生成 <b>' + current.steps.length + '</b> 个步骤。点击「下一步」逐帧观察，也可用 ← → 方向键翻页。';
     };
