@@ -64,78 +64,145 @@
     }
     .cta-link:hover { filter: brightness(1.15); transform: translateY(-1px); }
 
-    /* ===== 顶部大横幅（长方形） ===== */
+    /* ===== 顶部大横幅：沉浸式双栏布局 ===== */
     .hero {
-        display: flex; align-items: center; gap: 44px;
-        padding: 46px 52px; margin-bottom: 28px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+        align-items: center; gap: 42px;
+        padding: 42px 50px; margin-bottom: 28px;
         border-radius: 28px;
-        background: rgba(13, 18, 34, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: linear-gradient(135deg, rgba(16,22,42,.82), rgba(12,16,32,.66));
+        border: 1px solid rgba(255,255,255,.11);
         backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-        box-shadow: 0 0 0 1px rgba(139,92,246,0.12), 0 0 60px rgba(124,58,237,0.18), 0 24px 60px rgba(0,0,0,0.45);
+        box-shadow: 0 0 0 1px rgba(139,92,246,.12), 0 0 70px rgba(124,58,237,.2), 0 26px 64px rgba(0,0,0,.45);
         position: relative; overflow: hidden;
     }
     .hero::before {
         content: ""; position: absolute; top: -60%; left: -20%; width: 60%; height: 220%;
-        background: linear-gradient(115deg, rgba(34,211,238,0.10), transparent 55%);
+        background: linear-gradient(115deg, rgba(34,211,238,.10), transparent 55%);
         transform: rotate(12deg); pointer-events: none;
     }
-    .hero-text { flex: 1.1; position: relative; }
+    .hero::after {
+        content: ""; position: absolute; inset: auto -10% -45% 35%; height: 280px;
+        background: radial-gradient(ellipse at center, rgba(139,92,246,.22), transparent 65%);
+        filter: blur(40px); pointer-events: none;
+    }
+    .hero-copy, .hero-visual { position: relative; z-index: 1; }
     .badge {
         display: inline-block; font-size: 11px; letter-spacing: 3px; font-weight: 600;
-        color: #7dd3fc; padding: 6px 14px; border-radius: 999px; margin-bottom: 18px;
-        background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.3);
+        color: #7dd3fc; padding: 6px 14px; border-radius: 999px; margin-bottom: 16px;
+        background: rgba(34, 211, 238, .1); border: 1px solid rgba(34, 211, 238, .3);
     }
     .hero h1 {
-        font-size: 44px; font-weight: 700; line-height: 1.15; margin-bottom: 10px; letter-spacing: 1px;
+        font-size: clamp(34px, 3.2vw, 48px); font-weight: 700; line-height: 1.15; margin-bottom: 8px; letter-spacing: 1px;
         background: linear-gradient(120deg, #ffffff 30%, #a855f7 70%, #22d3ee 100%);
         -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
     }
+    .title-dot { color: #22d3ee; -webkit-text-fill-color: #22d3ee; }
     .hero .sub {
-        font-size: 20px; color: rgba(203, 213, 225, 0.9); margin-bottom: 16px; letter-spacing: 2px;
+        font-size: 19px; color: rgba(203, 213, 225, .92); margin-bottom: 14px; letter-spacing: 1.5px;
     }
     .hero .desc {
-        font-size: 14.5px; color: rgba(148, 163, 184, 0.85); line-height: 1.8; margin-bottom: 26px;
-        max-width: 520px;
+        font-size: 14px; color: rgba(148, 163, 184, .86); line-height: 1.8; margin-bottom: 22px;
+        max-width: 560px;
     }
-    .hero-actions { display: flex; gap: 14px; }
-    .btn-primary, .btn-ghost {
-        display: inline-block; text-decoration: none; font-size: 15px; padding: 12px 30px; border-radius: 999px; transition: all .25s;
-    }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
     .btn-primary {
+        display: inline-block; text-decoration: none; font-size: 15px; padding: 12px 30px; border-radius: 999px;
         color: #06121f; font-weight: 600;
         background: linear-gradient(135deg, #22d3ee, #8b5cf6);
-        box-shadow: 0 0 22px rgba(34, 211, 238, 0.4), 0 0 40px rgba(139, 92, 246, 0.3);
+        box-shadow: 0 0 22px rgba(34,211,238,.4), 0 0 40px rgba(139,92,246,.3);
+        transition: all .25s ease;
     }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(34, 211, 238, 0.55), 0 0 55px rgba(139, 92, 246, 0.4); }
-    .btn-ghost { color: #cbd5e1; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.05); }
-    .btn-ghost:hover { color: #fff; background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 0 30px rgba(34,211,238,.55), 0 0 55px rgba(139,92,246,.4); }
+    .hero-cta .btn-primary { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .btn-soft {
+        display: inline-flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap;
+        font-size: 14px; font-weight: 600; color: #dbeafe; padding: 12px 22px; border-radius: 999px;
+        background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16);
+        transition: all .25s ease;
+    }
+    .btn-soft:hover { color: #fff; background: rgba(255,255,255,.1); border-color: rgba(34,211,238,.45); transform: translateY(-2px); }
 
-    /* ===== 图片位置（保留地址，带阴影 + 悬停浮动动效） ===== */
-    .hero-visual { flex: 0.9; position: relative; min-height: 300px; display: flex; align-items: center; justify-content: center; }
-    .hero-visual img {
-        width: 100%; max-width: 460px; border-radius: 18px; display: block;
-        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6), 0 0 40px rgba(139, 92, 246, 0.25), 0 0 80px rgba(34, 211, 238, 0.12);
+    /* 快捷入口：用紧凑卡片代替挤成圆形的文字按钮 */
+    .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .quick-item {
+        display: flex; align-items: center; gap: 10px; min-width: 0;
+        padding: 11px 12px; border-radius: 14px; text-decoration: none;
+        background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09);
+        transition: transform .3s cubic-bezier(.22,1,.36,1), background .3s, border-color .3s, box-shadow .3s;
+    }
+    .quick-item:hover {
+        transform: translateY(-3px); background: rgba(255,255,255,.09);
+        border-color: var(--qbd, rgba(34,211,238,.38));
+        box-shadow: 0 12px 26px rgba(0,0,0,.32), 0 0 20px var(--qglow, rgba(34,211,238,.12));
+    }
+    .quick-item:nth-child(1) { --qbg: rgba(34,211,238,.12); --qbd: rgba(34,211,238,.32); --qglow: rgba(34,211,238,.14); }
+    .quick-item:nth-child(2) { --qbg: rgba(168,85,247,.13); --qbd: rgba(168,85,247,.34); --qglow: rgba(168,85,247,.14); }
+    .quick-item:nth-child(3) { --qbg: rgba(52,211,153,.12); --qbd: rgba(52,211,153,.32); --qglow: rgba(52,211,153,.14); }
+    .quick-item:nth-child(4) { --qbg: rgba(251,191,36,.12); --qbd: rgba(251,191,36,.32); --qglow: rgba(251,191,36,.14); }
+    .qi-icon {
+        width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px;
+        display: grid; place-items: center; font-size: 18px;
+        background: var(--qbg); border: 1px solid var(--qbd);
+    }
+    .qi-text { display: flex; flex-direction: column; min-width: 0; }
+    .qi-text b {
+        font-size: 13px; font-weight: 600; color: #f8fafc;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .qi-text small {
+        margin-top: 2px; font-size: 10.5px; color: rgba(148,163,184,.75);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .qi-arrow { margin-left: auto; font-size: 13px; color: rgba(148,163,184,.55); transition: all .25s; }
+    .quick-item:hover .qi-arrow { color: #67e8f9; transform: translate(2px, -2px); }
+
+    /* 右侧预览窗：带浏览器边框和悬浮标签 */
+    .hero-visual { min-height: 320px; display: flex; align-items: center; justify-content: center; }
+    .visual-glow {
+        position: absolute; width: 110%; height: 80%; border-radius: 50%; z-index: -1;
+        background: radial-gradient(ellipse at center, rgba(34,211,238,.22), rgba(139,92,246,.18) 45%, transparent 70%);
+        filter: blur(42px);
+    }
+    .visual-frame {
+        width: 100%; max-width: 520px; border-radius: 20px; overflow: hidden;
+        background: rgba(8,12,24,.78); border: 1px solid rgba(255,255,255,.13);
+        box-shadow: 0 30px 70px rgba(0,0,0,.55), 0 0 50px rgba(139,92,246,.22);
+        transform: perspective(1200px) rotateY(-4deg) rotateX(2deg);
         transition: transform .45s cubic-bezier(.22,1,.36,1), box-shadow .45s ease;
-        animation: float 5s ease-in-out infinite;
     }
-    .hero-visual img:hover {
-        transform: translateY(-12px) scale(1.03) rotate(-1deg);
-        box-shadow: 0 40px 70px rgba(0, 0, 0, 0.65), 0 0 60px rgba(139, 92, 246, 0.4), 0 0 110px rgba(34, 211, 238, 0.22);
-        animation-play-state: paused;
+    .visual-frame:hover {
+        transform: perspective(1200px) rotateY(0deg) rotateX(0deg) translateY(-6px);
+        box-shadow: 0 40px 80px rgba(0,0,0,.6), 0 0 70px rgba(139,92,246,.3);
     }
-    @keyframes float {
-        0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-9px); }
+    .frame-bar {
+        height: 34px; display: flex; align-items: center; gap: 6px; padding: 0 12px;
+        background: rgba(255,255,255,.045); border-bottom: 1px solid rgba(255,255,255,.08);
     }
+    .frame-bar .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .frame-bar .dot.red { background: #fb7185; }
+    .frame-bar .dot.yellow { background: #fbbf24; }
+    .frame-bar .dot.green { background: #34d399; }
+    .frame-title { margin-left: auto; font-size: 10px; letter-spacing: 1px; color: rgba(148,163,184,.65); }
+    .visual-frame img { width: 100%; height: auto; display: block; }
     #imgPlaceholder {
-        display: none; width: 100%; max-width: 460px; height: 300px;
+        display: none; min-height: 260px; width: 100%;
         flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-        border: 2px dashed rgba(139, 92, 246, 0.4); border-radius: 18px;
-        background: rgba(255, 255, 255, 0.03); color: rgba(203, 213, 225, 0.6);
+        background: rgba(255,255,255,.03); color: rgba(203,213,225,.6);
         font-size: 30px; text-align: center;
     }
-    #imgPlaceholder span { font-size: 12px; line-height: 1.7; color: rgba(148, 163, 184, 0.7); }
+    #imgPlaceholder span { font-size: 12px; line-height: 1.7; color: rgba(148,163,184,.7); }
+    .floating-chip {
+        position: absolute; white-space: nowrap; font-size: 11px; padding: 7px 13px; border-radius: 999px;
+        color: #cbd5e1; background: rgba(12,18,34,.82); border: 1px solid rgba(255,255,255,.14);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 10px 24px rgba(0,0,0,.35);
+        animation: chipFloat 5s ease-in-out infinite;
+    }
+    .chip-a { top: 22px; right: -6px; color: #a5f3fc; border-color: rgba(34,211,238,.32); }
+    .chip-b { bottom: 22px; left: -8px; color: #a7f3d0; border-color: rgba(52,211,153,.3); animation-delay: -2.5s; }
+    @keyframes chipFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 
     /* ===== 便当盒网格：6 个功能卡片 ===== */
     .section-head { display: flex; align-items: baseline; gap: 14px; margin: 40px 4px 20px; }
@@ -253,9 +320,11 @@
 
     /* ===== 响应式 ===== */
     @media (max-width: 960px) {
-        .hero { flex-direction: column; text-align: center; padding: 34px 26px; }
-        .hero .desc { margin: 0 auto 24px; }
-        .hero-actions { justify-content: center; }
+        .hero { grid-template-columns: 1fr; text-align: left; padding: 34px 26px; gap: 28px; }
+        .hero .desc { margin: 0 0 22px; }
+        .hero-visual { min-height: 260px; }
+        .visual-frame { max-width: 100%; transform: none; }
+        .floating-chip { display: none; }
         .bento { grid-template-columns: 1fr; grid-template-areas: "a" "b" "c" "d" "e" "f"; }
     }
 
@@ -435,6 +504,12 @@
     .practice-entry.resource-entry:hover { border-color: rgba(168,85,247,.5); box-shadow: 0 26px 60px rgba(0,0,0,.45), 0 0 40px rgba(168,85,247,.2); }
     .resource-entry .pe-icon { background: rgba(168,85,247,.12); border-color: rgba(168,85,247,.35); box-shadow: 0 0 26px rgba(168,85,247,.25); }
     .resource-entry .pe-kicker { color: #d8b4fe; }
+    /* 代码可视化解析入口横幅 */
+    .practice-entry.flow-entry { background: linear-gradient(115deg, rgba(52,211,153,.10), rgba(34,211,238,.10) 52%, rgba(139,92,246,.07)); border-color: rgba(52,211,153,.26); }
+    .practice-entry.flow-entry::after { background: rgba(52,211,153,.16); }
+    .practice-entry.flow-entry:hover { border-color: rgba(52,211,153,.5); box-shadow: 0 26px 60px rgba(0,0,0,.45), 0 0 40px rgba(52,211,153,.2); }
+    .flow-entry .pe-icon { background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.35); box-shadow: 0 0 26px rgba(52,211,153,.25); }
+    .flow-entry .pe-kicker { color: #6ee7b7; }
     .nav .cta-link.alt { margin-left: 10px; color: #e0f2fe; background: rgba(34,211,238,.12); border: 1px solid rgba(34,211,238,.4); box-shadow: none; }
     .nav .cta-link.alt:hover { background: rgba(34,211,238,.22); }
     .nav-actions { display: flex; align-items: center; }
@@ -470,7 +545,7 @@
 
     @media (prefers-reduced-motion: reduce) {
         .reveal.in { animation: none; }
-        .hero-visual img { animation: none; }
+        .floating-chip { animation: none; }
     }
     @media (max-width: 960px) {
         .metrics { grid-template-columns: repeat(2, 1fr); }
@@ -479,6 +554,11 @@
         .section-head p { white-space: normal; }
         .cta-band { padding: 32px 22px; }
         .cta-band h2 { font-size: 23px; }
+    }
+    @media (max-width: 600px) {
+        .hero { padding: 28px 20px; }
+        .hero-cta .btn-primary, .hero-cta .btn-soft { width: 100%; justify-content: center; }
+        .quick-grid { grid-template-columns: 1fr; }
     }
 </style>
 </head>
@@ -499,45 +579,74 @@
             <a class="cta-link alt" href="rank.html">🏆 排行榜</a>
             <a class="cta-link alt" href="practice.html">🎯 专项练习</a>
             <a class="cta-link alt" href="resources.html">📚 代码资源</a>
+            <a class="cta-link alt" href="flow.html">🔍 代码解析</a>
             <a class="cta-link" href="index.html">开始使用 →</a>
         </span>
     </header>
 
     <!-- 顶部大横幅 -->
     <section class="hero">
-        <div class="hero-text">
+        <div class="hero-copy">
             <span class="badge">C LANGUAGE · AI STUDY COMPANION</span>
-            <h1>你的AI小助手</h1>
-            <p class="sub">辅助你更好的掌握知识点</p>
-            <p class="desc">围绕 C 语言学习打造的一站式 AI 学习伙伴：从双模智能问答、自有课件检索，到自动出题、AI 批改、知识星图与学情看板，十项能力贯通「学 · 练 · 记 · 析 · 复」完整闭环，让每一个知识点都有迹可循。</p>
-            <div class="hero-actions">
-                <a class="btn-primary" href="index.html">立即开始提问</a>
-                <a class="btn-ghost" href="practice.html">🎯 C 语言专项练习</a>
-                <a class="btn-ghost" href="resources.html">📚 代码资源导航</a>
-                <a class="btn-ghost" href="bank.html">查看我的题库</a>
+            <h1>你的 AI 小助手<span class="title-dot">.</span></h1>
+            <p class="sub">把 C 语言的每个知识点，学明白、练扎实</p>
+            <p class="desc">一站式 AI 学习伙伴：双模智能问答、课件检索、自动出题、AI 批改、知识星图与学情看板，十项能力贯通「学 · 练 · 记 · 析 · 复」，让每个知识点都有迹可循。</p>
+            <div class="hero-cta">
+                <a class="btn-primary" href="index.html">立即开始提问 <span>→</span></a>
+                <a class="btn-soft" href="bank.html">📚 查看我的题库</a>
+            </div>
+            <div class="quick-grid">
+                <a class="quick-item" href="practice.html">
+                    <span class="qi-icon">🎯</span>
+                    <span class="qi-text"><b>C 语言专项练习</b><small>19 个知识点 · 57 道题</small></span>
+                    <span class="qi-arrow">↗</span>
+                </a>
+                <a class="quick-item" href="resources.html">
+                    <span class="qi-icon">📚</span>
+                    <span class="qi-text"><b>代码资源导航</b><small>15 个精选站点</small></span>
+                    <span class="qi-arrow">↗</span>
+                </a>
+                <a class="quick-item" href="flow.html">
+                    <span class="qi-icon">🔍</span>
+                    <span class="qi-text"><b>代码可视化解析</b><small>逐帧看懂难代码</small></span>
+                    <span class="qi-arrow">↗</span>
+                </a>
+                <a class="quick-item" href="rank.html">
+                    <span class="qi-icon">🏆</span>
+                    <span class="qi-text"><b>专项排行榜</b><small>和同学比一比</small></span>
+                    <span class="qi-arrow">↗</span>
+                </a>
             </div>
         </div>
         <div class="hero-visual">
-            <!-- 图片位置：把图片命名为 image.png 放到 img 文件夹即可自动展示 -->
-            <img id="heroImg" src="img/image.png" alt="AI 助手界面展示图"
-                 onerror="this.style.display='none';document.getElementById('imgPlaceholder').style.display='flex';">
-            <div id="imgPlaceholder">
-                🖼️
-                <span>图片占位区<br>将图片放到 <b>img/image.png</b> 即可自动展示<br>（或修改上方 img 标签的 src 地址）</span>
+            <div class="visual-glow"></div>
+            <div class="visual-frame">
+                <div class="frame-bar">
+                    <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                    <span class="frame-title">AI 助手 · 实时问答</span>
+                </div>
+                <img id="heroImg" src="img/image.png" alt="AI 助手界面展示图"
+                     onerror="this.style.display='none';document.getElementById('imgPlaceholder').style.display='flex';">
+                <div id="imgPlaceholder">
+                    🖼️
+                    <span>将图片放到 <b>img/image.png</b> 即可自动展示</span>
+                </div>
             </div>
+            <div class="floating-chip chip-a">⚡ 在线 / 离线双模式</div>
+            <div class="floating-chip chip-b">🛡️ 课件不出本机</div>
         </div>
     </section>
 
     <!-- 能力指标带 -->
     <section class="metrics">
         <div class="metric reveal" style="--m-color:#22d3ee; --m-glow:rgba(34,211,238,.45);">
-            <b>12</b><span>项核心能力</span><small>覆盖 学 · 练 · 记 · 析 · 复</small>
+            <b>13</b><span>项核心能力</span><small>覆盖 学 · 练 · 记 · 析 · 复</small>
         </div>
         <div class="metric reveal" style="--m-color:#a855f7; --m-glow:rgba(168,85,247,.45);">
             <b>2</b><span>种 AI 模型</span><small>魔搭在线 + Ollama 本地离线</small>
         </div>
         <div class="metric reveal" style="--m-color:#60a5fa; --m-glow:rgba(96,165,250,.45);">
-            <b>8</b><span>个功能页面</span><small>对话 / 练习 / 资源 / 题库 / 课件 / 星图 / 看板</small>
+            <b>9</b><span>个功能页面</span><small>对话 / 练习 / 解析 / 资源 / 题库 / 课件 / 星图</small>
         </div>
         <div class="metric reveal" style="--m-color:#34d399; --m-glow:rgba(52,211,153,.45);">
             <b>100%</b><span>本机数据</span><small>课件与学习记录不出本机</small>
@@ -566,6 +675,18 @@
             <div class="pe-tags"><span>7 个练习平台</span><span>8 个学习资源</span><span>搜索 / 筛选</span><span>本地收藏</span></div>
         </div>
         <a class="btn-primary" href="resources.html">查看资源 →</a>
+    </section>
+
+    <!-- 新增核心功能：代码可视化解析（点击直达） -->
+    <section class="practice-entry flow-entry reveal">
+        <div class="pe-icon">🔍</div>
+        <div class="pe-text">
+            <span class="pe-kicker">NEW · 逐帧看懂难代码</span>
+            <h2>代码可视化解析</h2>
+            <p>粘贴一段难理解的 C 代码，自动拆成一步步的动画：链表逆置能看到 prev / curr / next 指针如何移动、箭头如何掉头；指针交换、递归调用栈、数组累加同样支持。点「下一步」逐帧观察，配合代码高亮和变量状态条，把抽象的执行过程变成看得见的演示。</p>
+            <div class="pe-tags"><span>链表 / 指针</span><span>递归 / 数组</span><span>单步演示</span><span>自动播放</span></div>
+        </div>
+        <a class="btn-primary" href="flow.html">开始解析 →</a>
     </section>
 
     <!-- 六大功能便当盒 -->
@@ -801,6 +922,7 @@
             <a href="practice.html">🎯 C 语言专项练习</a>
             <a href="rank.html">🏆 专项排行榜</a>
             <a href="resources.html">📚 代码资源导航</a>
+            <a href="flow.html">🔍 代码可视化解析</a>
             <a href="kb.html">🗂️ 上传课件</a>
             <a href="bank.html">📚 进入题库</a>
             <a href="graph.html">🕸️ 查看星图</a>
