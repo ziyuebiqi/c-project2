@@ -99,6 +99,16 @@
     .btn-primary:hover { transform:translateY(-2px); box-shadow:0 0 26px rgba(34,211,238,.5); }
     .btn-ghost { color:#cbd5e1; background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.18); }
     .btn-ghost:hover { color:#fff; background:rgba(255,255,255,.11); }
+    .btn-optimize { flex:0 0 auto; color:#67e8f9; font-weight:600; white-space:nowrap;
+        background:rgba(34,211,238,.1); border-color:rgba(34,211,238,.38); }
+    .btn-optimize:hover { color:#06121f; background:linear-gradient(135deg,#22d3ee,#8b5cf6); border-color:transparent; transform:translateY(-2px); }
+    .optimize-bar { display:none; align-items:center; justify-content:space-between; gap:10px; margin-top:11px;
+        padding:9px 12px; border-radius:11px; font-size:11.5px; line-height:1.6; color:#c7d2fe;
+        background:rgba(139,92,246,.1); border:1px solid rgba(139,92,246,.28); }
+    .optimize-bar b { color:#67e8f9; font-weight:600; }
+    .undo-btn { flex:0 0 auto; cursor:pointer; font-size:11px; padding:5px 10px; border-radius:8px; color:#e9d5ff;
+        background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.18); transition:all .2s; }
+    .undo-btn:hover { color:#fff; border-color:rgba(168,85,247,.6); background:rgba(168,85,247,.2); }
     .detect-hint { margin-top:13px; font-size:11.5px; color:rgba(148,163,184,.75); line-height:1.7; }
     .detect-hint b { color:#67e8f9; font-weight:600; }
 
@@ -162,7 +172,7 @@
     <section class="hero">
         <span class="badge">STEP BY STEP · 看懂难代码</span>
         <h1>把代码拆成一步步的动画</h1>
-        <p>粘贴一段 C 代码，点「生成解析」，就能像演示一样看到变量、指针和流程如何一步步变化。从<b>基础语法</b>（变量声明、类型、字节、表达式求值）到<b>条件分支</b>、<b>循环结构</b>，再到递归、链表逆置、指针交换、数组遍历；<code>a[2]+a[3]</code> 还会从逻辑数组和内存地址两个维度对照演示。点「下一步」逐帧观察，配合代码高亮真正看懂每一行。</p>
+        <p>粘贴一段 C 代码，点「生成解析」，就能像演示一样看到变量、指针和流程如何一步步变化；手写格式不规范时，先点「<b>优化代码</b>」整理标点、缩进与分号即可，<b>只调格式、不改你的代码含义</b>。从<b>基础语法</b>（变量声明、类型、字节、表达式求值）到<b>条件分支</b>、<b>循环结构</b>，再到递归、链表逆置、指针交换、数组遍历；<code>a[2]+a[3]</code> 还会从逻辑数组和内存地址两个维度对照演示。点「下一步」逐帧观察，配合代码高亮真正看懂每一行。</p>
     </section>
 
     <div class="workspace">
@@ -179,9 +189,11 @@
                 <textarea id="codeInput" spellcheck="false" placeholder="在这里粘贴 C 代码，例如链表逆置…"></textarea>
                 <div class="editor-actions">
                     <button class="btn btn-primary" id="genBtn">✨ 生成解析</button>
+                    <button class="btn btn-optimize" id="optimizeBtn" title="只整理书写格式与标点，不改变代码含义">🛠 优化代码</button>
                     <button class="btn btn-ghost" id="clearBtn">清空</button>
                 </div>
-                <div class="detect-hint" id="detectHint">💡 也可以直接粘贴自己的代码，系统会识别常见算法模式；识别不出时会自动做逐行解析。</div>
+                <div class="optimize-bar" id="optimizeBar"></div>
+                <div class="detect-hint" id="detectHint">💡 手动输入时若用了全角标点、漏分号或格式较乱，可先点「优化代码」整理格式（只改书写、不改含义），再生成解析。</div>
             </div>
         </section>
 
