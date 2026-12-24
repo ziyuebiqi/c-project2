@@ -2,38 +2,143 @@
 (function () {
     'use strict';
 
-    var EXAMPLES = [
+    /* 8 个模式，每个模式 3 个可切换示例 */
+    var EXAMPLE_GROUPS = [
         {
-            label: '链表逆置', kind: 'list',
-            code: '#include <stdio.h>\nstruct Node { int data; struct Node *next; };\n\nvoid reverse(struct Node *head) {\n    struct Node *prev = NULL;\n    struct Node *curr = head;\n    while (curr != NULL) {\n        struct Node *next = curr->next;\n        curr->next = prev;\n        prev = curr;\n        curr = next;\n    }\n    head = prev;\n}'
+            kind: 'list', label: '链表逆置',
+            items: [
+                {
+                    title: '三节点逆置',
+                    code: '#include <stdio.h>\n// 示例链表：10 → 20 → 30\nstruct Node { int data; struct Node *next; };\n\nvoid reverse(struct Node *head) {\n    struct Node *prev = NULL;\n    struct Node *curr = head;\n    while (curr != NULL) {\n        struct Node *next = curr->next;\n        curr->next = prev;\n        prev = curr;\n        curr = next;\n    }\n    head = prev;\n}'
+                },
+                {
+                    title: '四节点逆置',
+                    code: '#include <stdio.h>\n// 示例链表：5 → 15 → 25 → 35\nstruct Node { int data; struct Node *next; };\n\nvoid reverse(struct Node *head) {\n    struct Node *prev = NULL;\n    struct Node *curr = head;\n    while (curr != NULL) {\n        struct Node *next = curr->next;\n        curr->next = prev;\n        prev = curr;\n        curr = next;\n    }\n    head = prev;\n}'
+                },
+                {
+                    title: '双节点逆置',
+                    code: '#include <stdio.h>\n// 示例链表：8 → 6\nstruct Node { int data; struct Node *next; };\n\nvoid reverse(struct Node *head) {\n    struct Node *prev = NULL;\n    struct Node *curr = head;\n    while (curr != NULL) {\n        struct Node *next = curr->next;\n        curr->next = prev;\n        prev = curr;\n        curr = next;\n    }\n    head = prev;\n}'
+                }
+            ]
         },
         {
-            label: '指针交换', kind: 'swap',
-            code: '#include <stdio.h>\nvoid swap(int *a, int *b) {\n    int temp = *a;\n    *a = *b;\n    *b = temp;\n}\n\nint main() {\n    int x = 5, y = 9;\n    swap(&x, &y);\n    printf("x=%d y=%d", x, y);\n    return 0;\n}'
+            kind: 'swap', label: '指针交换',
+            items: [
+                {
+                    title: '交换 x 与 y',
+                    code: '#include <stdio.h>\nvoid swap(int *a, int *b) {\n    int temp = *a;\n    *a = *b;\n    *b = temp;\n}\n\nint main() {\n    int x = 5, y = 9;\n    swap(&x, &y);\n    printf("x=%d y=%d", x, y);\n    return 0;\n}'
+                },
+                {
+                    title: '交换 m 与 n',
+                    code: '#include <stdio.h>\nvoid swap(int *a, int *b) {\n    int temp = *a;\n    *a = *b;\n    *b = temp;\n}\n\nint main() {\n    int m = 12, n = 3;\n    swap(&m, &n);\n    printf("m=%d n=%d", m, n);\n    return 0;\n}'
+                },
+                {
+                    title: '交换两门成绩',
+                    code: '#include <stdio.h>\nvoid swap(int *a, int *b) {\n    int temp = *a;\n    *a = *b;\n    *b = temp;\n}\n\nint main() {\n    int math = 88, english = 66;\n    swap(&math, &english);\n    printf("math=%d english=%d", math, english);\n    return 0;\n}'
+                }
+            ]
         },
         {
-            label: '递归阶乘', kind: 'recursion',
-            code: '#include <stdio.h>\nint factorial(int n) {\n    if (n <= 1)\n        return 1;\n    return n * factorial(n - 1);\n}\n\nint main() {\n    printf("%d", factorial(4));\n    return 0;\n}'
+            kind: 'recursion', label: '递归',
+            items: [
+                {
+                    title: '阶乘 4!',
+                    code: '#include <stdio.h>\nint factorial(int n) {\n    if (n <= 1)\n        return 1;\n    return n * factorial(n - 1);\n}\n\nint main() {\n    printf("%d", factorial(4));\n    return 0;\n}'
+                },
+                {
+                    title: '阶乘 3!',
+                    code: '#include <stdio.h>\nint factorial(int n) {\n    if (n <= 1)\n        return 1;\n    return n * factorial(n - 1);\n}\n\nint main() {\n    printf("%d", factorial(3));\n    return 0;\n}'
+                },
+                {
+                    title: '阶乘 5!',
+                    code: '#include <stdio.h>\nint factorial(int n) {\n    if (n <= 1)\n        return 1;\n    return n * factorial(n - 1);\n}\n\nint main() {\n    printf("%d", factorial(5));\n    return 0;\n}'
+                }
+            ]
         },
         {
-            label: '数组求和', kind: 'array',
-            code: '#include <stdio.h>\nint main() {\n    int arr[] = {3, 1, 4, 2};\n    int sum = 0;\n    for (int i = 0; i < 4; i++) {\n        sum += arr[i];\n    }\n    printf("%d", sum);\n    return 0;\n}'
+            kind: 'array', label: '数组遍历',
+            items: [
+                {
+                    title: '四元素求和',
+                    code: '#include <stdio.h>\nint main() {\n    int arr[] = {3, 1, 4, 2};\n    int sum = 0;\n    for (int i = 0; i < 4; i++) {\n        sum += arr[i];\n    }\n    printf("%d", sum);\n    return 0;\n}'
+                },
+                {
+                    title: '三元素整十累加',
+                    code: '#include <stdio.h>\nint main() {\n    int nums[] = {10, 20, 30};\n    int total = 0;\n    for (int i = 0; i < 3; i++) {\n        total += nums[i];\n    }\n    printf("%d", total);\n    return 0;\n}'
+                },
+                {
+                    title: '成绩数组求总分',
+                    code: '#include <stdio.h>\nint main() {\n    int score[] = {88, 92, 75, 96};\n    int acc = 0;\n    for (int i = 0; i < 4; i++) {\n        acc += score[i];\n    }\n    printf("%d", acc);\n    return 0;\n}'
+                }
+            ]
         },
         {
-            label: '数组下标访问', kind: 'array_expr',
-            code: '#include <stdio.h>\nint main() {\n    int a[] = {7, 3, 12, 5, 9};\n    int r = a[2] + a[3];\n    printf("%d", r);\n    return 0;\n}'
+            kind: 'array_expr', label: '数组下标',
+            items: [
+                {
+                    title: 'a[2] + a[3]',
+                    code: '#include <stdio.h>\nint main() {\n    int a[] = {7, 3, 12, 5, 9};\n    int r = a[2] + a[3];\n    printf("%d", r);\n    return 0;\n}'
+                },
+                {
+                    title: 'b[1] - b[4]',
+                    code: '#include <stdio.h>\nint main() {\n    int b[] = {20, 15, 30, 8, 25};\n    int d = b[1] - b[4];\n    printf("%d", d);\n    return 0;\n}'
+                },
+                {
+                    title: 'char 数组 1 字节',
+                    code: '#include <stdio.h>\nint main() {\n    char c[] = {10, 20, 30, 40};\n    int r = c[0] + c[3];\n    printf("%d", r);\n    return 0;\n}'
+                }
+            ]
         },
         {
-            label: '条件分支', kind: 'branch',
-            code: '#include <stdio.h>\nint main() {\n    int score = 85;\n    if (score >= 60) {\n        printf("及格");\n    } else {\n        printf("不及格");\n    }\n    return 0;\n}'
+            kind: 'branch', label: '条件分支',
+            items: [
+                {
+                    title: '及格判断（真）',
+                    code: '#include <stdio.h>\nint main() {\n    int score = 85;\n    if (score >= 60) {\n        printf("及格");\n    } else {\n        printf("不及格");\n    }\n    return 0;\n}'
+                },
+                {
+                    title: '及格判断（假）',
+                    code: '#include <stdio.h>\nint main() {\n    int score = 45;\n    if (score >= 60) {\n        printf("及格");\n    } else {\n        printf("不及格");\n    }\n    return 0;\n}'
+                },
+                {
+                    title: 'switch 走 default',
+                    code: '#include <stdio.h>\nint main() {\n    int day = 3;\n    switch (day) {\n        case 1: printf("周一"); break;\n        default: printf("其他");\n    }\n    return 0;\n}'
+                }
+            ]
         },
         {
-            label: '循环结构', kind: 'loop',
-            code: '#include <stdio.h>\nint main() {\n    int sum = 0;\n    for (int i = 1; i <= 5; i++) {\n        sum += i;\n    }\n    printf("%d", sum);\n    return 0;\n}'
+            kind: 'loop', label: '循环结构',
+            items: [
+                {
+                    title: 'for 累加 1~5',
+                    code: '#include <stdio.h>\nint main() {\n    int sum = 0;\n    for (int i = 1; i <= 5; i++) {\n        sum += i;\n    }\n    printf("%d", sum);\n    return 0;\n}'
+                },
+                {
+                    title: 'while 递增计数',
+                    code: '#include <stdio.h>\nint main() {\n    int i = 1;\n    while (i <= 4) {\n        printf("%d", i);\n        i++;\n    }\n    return 0;\n}'
+                },
+                {
+                    title: 'for 步长为 2',
+                    code: '#include <stdio.h>\nint main() {\n    for (int k = 0; k < 8; k += 2) {\n        printf("%d", k);\n    }\n    return 0;\n}'
+                }
+            ]
         },
         {
-            label: '基础语法', kind: 'basic',
-            code: '#include <stdio.h>\nint main() {\n    int a = 5, b = 3;\n    int c = a + b;\n    c = c * 2;\n    printf("%d", c);\n    return 0;\n}'
+            kind: 'basic', label: '基础语法',
+            items: [
+                {
+                    title: '表达式求值',
+                    code: '#include <stdio.h>\nint main() {\n    int a = 5, b = 3;\n    int c = a + b;\n    c = c * 2;\n    printf("%d", c);\n    return 0;\n}'
+                },
+                {
+                    title: '多类型与字节数',
+                    code: '#include <stdio.h>\nint main() {\n    int n = 10;\n    double price = 9.5;\n    char grade = 65;\n    double total = price * 2;\n    printf("%.1f", total);\n    return 0;\n}'
+                },
+                {
+                    title: '连续赋值链',
+                    code: '#include <stdio.h>\nint main() {\n    int x = 8, y = 2;\n    int z = x / y;\n    x = x + z;\n    y = y * 3;\n    printf("%d %d", x, y);\n    return 0;\n}'
+                }
+            ]
         }
     ];
 
@@ -942,18 +1047,48 @@
     var codeLines = document.getElementById('codeLines');
     var current = null, idx = 0, timer = null;
 
-    EXAMPLES.forEach(function (ex, i) {
-        var b = document.createElement('button');
-        b.className = 'ex-btn' + (i === 0 ? ' active' : '');
-        b.textContent = ex.label;
-        b.onclick = function () {
-            codeInput.value = ex.code;
-            Array.prototype.forEach.call(examples.children, function (x) { x.classList.remove('active'); });
-            b.classList.add('active');
-            updateLines();
-        };
-        examples.appendChild(b);
-    });
+    var subExamples = document.getElementById('subExamples');
+    var activeGroup = 0, activeItem = 0;
+
+    function renderGroups() {
+        examples.innerHTML = '';
+        EXAMPLE_GROUPS.forEach(function (g, gi) {
+            var b = document.createElement('button');
+            b.className = 'ex-btn' + (gi === activeGroup ? ' active' : '');
+            b.textContent = g.label;
+            b.title = '查看「' + g.label + '」的 3 个示例';
+            b.onclick = function () { selectExample(gi, 0); };
+            examples.appendChild(b);
+        });
+    }
+
+    function renderSubExamples() {
+        subExamples.innerHTML = '';
+        var g = EXAMPLE_GROUPS[activeGroup];
+        g.items.forEach(function (it, ii) {
+            var b = document.createElement('button');
+            b.className = 'sub-ex-btn' + (ii === activeItem ? ' active' : '');
+            b.textContent = (ii + 1) + '. ' + it.title;
+            b.title = it.title;
+            b.onclick = function () { selectExample(activeGroup, ii); };
+            subExamples.appendChild(b);
+        });
+    }
+
+    function selectExample(gi, ii) {
+        activeGroup = gi;
+        activeItem = ii;
+        codeInput.value = EXAMPLE_GROUPS[gi].items[ii].code;
+        renderGroups();
+        renderSubExamples();
+        updateLines();
+        genBtn.click();
+    }
+
+    function clearActive() {
+        Array.prototype.forEach.call(examples.children, function (x) { x.classList.remove('active'); });
+        Array.prototype.forEach.call(subExamples.children, function (x) { x.classList.remove('active'); });
+    }
 
     function updateLines() {
         var n = codeInput.value.split('\n').filter(function (l) { return l.trim(); }).length;
@@ -961,7 +1096,7 @@
     }
     codeInput.addEventListener('input', function () {
         updateLines();
-        Array.prototype.forEach.call(examples.children, function (x) { x.classList.remove('active'); });
+        clearActive();
     });
 
     function buildVizDOM(result) {
@@ -1082,7 +1217,7 @@
         current = null; idx = 0;
         codeInput.value = '';
         updateLines();
-        Array.prototype.forEach.call(examples.children, function (x) { x.classList.remove('active'); });
+        clearActive();
         vizHeading.textContent = '—';
         vizSub.textContent = '等待生成';
         vizBody.innerHTML = '<div class="empty-viz"><div class="big">🧭</div>输入代码并点击「生成解析」，<br>这里会逐步演示代码执行过程</div>';
@@ -1096,6 +1231,6 @@
         if (e.key === 'ArrowLeft') go(idx - 1);
     });
 
-    codeInput.value = EXAMPLES[0].code;
-    updateLines();
+    renderGroups();
+    selectExample(0, 0);
 })();
