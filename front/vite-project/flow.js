@@ -1035,17 +1035,208 @@
         return '';
     }
 
+    /* ---------- 代码规范化：只整理书写格式，不改变代码含义 ----------
+       保护字符串字面量与注释，仅对代码部分做：
+       全角转半角 / 合并被空格拆开的运算符 / 规范空格 / 拆开挤在一行的语句 /
+       保守补全块内缺失分号 / 统一 4 空格缩进 / 清理多余空行
+       绝不修改变量名、数值、运算符含义、语句顺序与控制流。 */
+    function maskLiterals(line) {
+        var out = '', tokens = [], i = 0, n = line.length;
+        while (i < n) {
+            var ch = line[i];
+            if (ch === '/' && line[i + 1] === '/') {
+                tokens.push(line.slice(i)); out += '\x01' + (tokens.length - 1) + '\x01'; break;
+            }
+            if (ch === '/' && line[i + 1] === '*') {
+                var end = line.indexOf('*/', i + 2);
+                if (end < 0) { tokens.push(line.slice(i)); out += '\x01' + (tokens.length - 1) + '\x01'; break; }
+                tokens.push(line.slice(i, end + 2)); out += '\x01' + (tokens.length - 1) + '\x01'; i = end + 2; continue;
+            }
+            if (ch === '"' || ch === "'") {
+                var q = ch, j = i + 1;
+                while (j < n) {
+                    if (line[j] === '\\') { j += 2; continue; }
+                    if (line[j] === q) { j++; break; }
+                    j++;
+                }
+                tokens.push(line.slice(i, j)); out += '\x01' + (tokens.length - 1) + '\x01'; i = j; continue;
+            }
+            out += ch; i++;
+        }
+        return { text: out, tokens: tokens };
+    }
+
+    function restoreLiterals(text, tokens) {
+        return text.replace(/\x01(\d+)\x01/g, function (_, k) { return tokens[Number(k)] || ''; });
+    }
+
+    function normalizeCode(raw) {
+        var changes = [], state = { full: false, op: false, split: false, semi: 0, indent: false, blank: false };
+        var src = String(raw == null ? '' : raw);
+        if (/\r/.test(src)) src = src.replace(/\r\n?/g, '\n');
+        if (!src.trim()) return { code: src, changes: changes };
+
+        // 第一步：逐行规范化代码部分
+        var step1 = src.split('\n').map(function (line) {
+            var m = maskLiterals(line);
+            var t = m.text, before = t;
+
+            // 全角字母数字/标点 -> 半角，中文弯引号与顿号 -> 英文
+            t = t.replace(/[\uFF01-\uFF5E]/g, function (c) {
+                return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+            }).replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/、/g, ',');
+            if (t !== before) state.full = true;
+
+            // 合并被空格拆开的复合运算符（只保守处理，不插入多余空格）
+            t = t.replace(/\s*=\s*=\s*/g, ' == ')
+                 .replace(/\s*!\s*=\s*/g, ' != ')
+                 .replace(/\s*>\s*=\s*/g, ' >= ')
+                 .replace(/\s*<\s*=\s*/g, ' <= ')
+                 .replace(/\s*\+\s*=\s*/g, ' += ')
+                 .replace(/\s*-\s*=\s*/g, ' -= ')
+                 .replace(/\s*\*\s*=\s*/g, ' *= ')
+                 .replace(/\s*\/\s*=\s*/g, ' /= ')
+                 .replace(/\s*%\s*=\s*/g, ' %= ')
+                 .replace(/\s*&\s*&\s*/g, ' && ')
+                 .replace(/\s*\|\s*\|\s*/g, ' || ')
+                 .replace(/\s*-\s*>\s*/g, '->')
+                 .replace(/([A-Za-z0-9_)\]])\s*\+\s*\+/g, '$1++')
+                 .replace(/([A-Za-z0-9_)\]])\s*-\s*-/g, '$1--')
+                 .replace(/\b(\w+)\s*\[\s*(\w+)\s*\]/g, '$1[$2]');
+
+            before = t;
+            // 规范空格：先收括号内侧，再补关键字后的空格；逗号/分号后留一个空格
+            t = t.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')')
+                 .replace(/\s*,\s*/g, ', ')
+                 .replace(/\s*;/g, '; ')
+                 .replace(/\b(if|for|while|switch)\s*\(/g, '$1 (')
+                 .replace(/(^|[^=!<>+\-*/%])\s*=\s*(?!=)/g, '$1 = ')
+                 .replace(/\s*\{\s*/g, ' {')
+                 .replace(/\s+\}/g, '}')
+                 .replace(/\}\s*;/g, '};')
+                 .replace(/[ \t]{2,}/g, ' ')
+                 .replace(/[ \t]+$/, '');
+            if (t !== before) state.op = true;
+            return restoreLiterals(t, m.tokens);
+        });
+
+        // 第二步：把挤在一行的多条语句拆开（for 头部内的分号保留）
+        var step2 = [];
+        step1.forEach(function (line) {
+            var m = maskLiterals(line);
+            var t = m.text, forHeaders = [];
+            var guarded = t.replace(/\bfor\s*\([^)]*\)/g, function (mm) {
+                forHeaders.push(mm);
+                return '\x02' + (forHeaders.length - 1) + '\x02';
+            });
+            var restoreFor = function (s) {
+                return s.replace(/\x02(\d+)\x02/g, function (_, k) { return forHeaders[Number(k)] || ''; });
+            };
+            var parts = guarded.split(';');
+            var nonEmpty = parts.filter(function (seg) { return seg.trim(); });
+            if (nonEmpty.length > 1) state.split = true;
+            parts.forEach(function (seg, pi) {
+                var s = seg.trim();
+                if (!s) return;
+                s = restoreFor(s);
+                if (pi < parts.length - 1) s += ';';
+                step2.push(restoreLiterals(s, m.tokens));
+            });
+        });
+
+        // 第三步：拆分紧跟在 { 后或 } 前的代码（数组初始化器的花括号不拆）
+        var step3 = [], initDepth = 0;
+        step2.forEach(function (line) {
+            var m = maskLiterals(line);
+            var t = m.text;
+            var open = (t.match(/\{/g) || []).length;
+            var close = (t.match(/\}/g) || []).length;
+            if (initDepth > 0 || /=\s*\{/.test(t)) {
+                initDepth = Math.max(0, initDepth + open - close);
+                step3.push(restoreLiterals(t, m.tokens));
+                return;
+            }
+            if (/\{[^\s}]/.test(t) || /[^\s{]\}/.test(t)) {
+                state.split = true;
+                t.replace(/\{/g, '{\n').replace(/\}/g, '\n}').split('\n').forEach(function (piece) {
+                    var p = piece.trim();
+                    if (p) step3.push(restoreLiterals(p, m.tokens));
+                });
+            } else {
+                step3.push(restoreLiterals(t, m.tokens));
+            }
+        });
+
+        // 第四步：保守补全块内缺失的分号 + 统一缩进
+        var depth = 0, initDepth4 = 0, step4 = [];
+        step3.forEach(function (line, idx) {
+            var trimmed = line.trim();
+            if (!trimmed) { step4.push(''); return; }
+            var m = maskLiterals(trimmed);
+            var t = m.text.trim();
+            if (!t) { step4.push(''); return; }
+            var origIndent = line.match(/^ */)[0].length;
+            var open = (t.match(/\{/g) || []).length;
+            var close = (t.match(/\}/g) || []).length;
+            var prevInitDepth = initDepth4;
+            var isInitLine = initDepth4 > 0 || /=\s*\{/.test(t);
+            if (isInitLine) initDepth4 = Math.max(0, initDepth4 + open - close);
+            var nextCode = '';
+            for (var k = idx + 1; k < step3.length; k++) {
+                if (step3[k].trim()) { nextCode = step3[k].trim(); break; }
+            }
+            var isControl = /^(if|else|for|while|do|switch|case|default)\b/.test(t) || /^(#|struct\b|union\b|enum\b)/.test(t);
+            var isFuncHead = /^(?:int|void|char|float|double|long|short|struct\s+\w+|unsigned|static)\b[^;]*\)\s*\{?\s*$/.test(t);
+            if (!isInitLine && depth > 0 && !isControl && !isFuncHead && t.indexOf(';') < 0 &&
+                t.indexOf('{') < 0 && t.indexOf('}') < 0) {
+                var last = t.charAt(t.length - 1);
+                if ((/[\w)\]]/.test(last) || last === '\x01') && !/^\{/.test(nextCode)) {
+                    t += ';'; state.semi++;
+                }
+            } else if (isInitLine && prevInitDepth > 0 && initDepth4 === 0 && depth > 0 &&
+                       t.indexOf(';') < 0 && /\}\s*$/.test(t) && !/^\{/.test(nextCode)) {
+                t = t.replace(/\}\s*$/, '};'); state.semi++;
+            }
+            var indent = Math.max(0, depth - (/^\}/.test(t) && !isInitLine ? 1 : 0));
+            depth = Math.max(0, depth + open - close);
+            if (origIndent !== indent * 4) state.indent = true;
+            step4.push(new Array(indent + 1).join('    ') + restoreLiterals(t, m.tokens));
+        });
+
+        // 第五步：压缩连续空行与首尾空行
+        var step5 = [], blankRun = 0;
+        step4.forEach(function (l) {
+            if (!l.trim()) {
+                blankRun++;
+                if (blankRun > 1) state.blank = true;
+                if (blankRun <= 1) step5.push('');
+            } else { blankRun = 0; step5.push(l); }
+        });
+        var out = step5.join('\n').replace(/^\n+/, '').replace(/\n+$/, '');
+        if (out === src) return { code: src, changes: [] };
+
+        if (state.full) changes.push('全角标点转半角');
+        if (state.op) changes.push('规范运算符与关键字空格');
+        if (state.split) changes.push('拆开挤在一行的语句');
+        if (state.semi) changes.push('补全 ' + state.semi + ' 处缺失分号');
+        if (state.indent) changes.push('统一缩进');
+        if (state.blank) changes.push('清理多余空行');
+        return { code: out, changes: changes };
+    }
+
     /* ---------- 页面控制 ---------- */
     var codeInput = document.getElementById('codeInput');
     var examples = document.getElementById('examples');
     var genBtn = document.getElementById('genBtn');
+    var optimizeBtn = document.getElementById('optimizeBtn');
+    var optimizeBar = document.getElementById('optimizeBar');
     var clearBtn = document.getElementById('clearBtn');
     var vizSub = document.getElementById('vizSub');
     var vizHeading = document.getElementById('vizHeading');
     var vizBody = document.getElementById('vizBody');
     var detectHint = document.getElementById('detectHint');
     var codeLines = document.getElementById('codeLines');
-    var current = null, idx = 0, timer = null;
+    var current = null, idx = 0, timer = null, lastBeforeOptimize = null;
 
     var subExamples = document.getElementById('subExamples');
     var activeGroup = 0, activeItem = 0;
@@ -1075,10 +1266,17 @@
         });
     }
 
+    function hideOptimizeBar() {
+        optimizeBar.style.display = 'none';
+        optimizeBar.innerHTML = '';
+        lastBeforeOptimize = null;
+    }
+
     function selectExample(gi, ii) {
         activeGroup = gi;
         activeItem = ii;
         codeInput.value = EXAMPLE_GROUPS[gi].items[ii].code;
+        hideOptimizeBar();
         renderGroups();
         renderSubExamples();
         updateLines();
@@ -1097,6 +1295,7 @@
     codeInput.addEventListener('input', function () {
         updateLines();
         clearActive();
+        hideOptimizeBar();
     });
 
     function buildVizDOM(result) {
@@ -1209,19 +1408,50 @@
         go(0);
         var nameMap = { list: '链表逆置', swap: '指针交换', recursion: '递归', array_expr: '数组下标与内存地址', array: '数组遍历', branch: '条件分支', loop: '循环结构', basic: '基础语法', generic: '逐行解析' };
         var kind = detect(code);
-        detectHint.innerHTML = '✅ 已识别为 <b>' + nameMap[kind] + '</b> 模式，共生成 <b>' + current.steps.length + '</b> 个步骤。点击「下一步」逐帧观察，也可用 ← → 方向键翻页。';
+        detectHint.innerHTML = '✅ 已识别为 <b>' + nameMap[kind] + '</b> 模式，共生成 <b>' + current.steps.length + '</b> 个步骤。点击「下一步」逐帧观察，也可用 ← → 方向键翻页。' +
+            (kind === 'generic' ? '<br>💡 若这不是你想要的图示，可先点「优化代码」整理标点、分号与缩进后再试。' : '');
+    };
+
+    optimizeBtn.onclick = function () {
+        var original = codeInput.value;
+        if (!original.trim()) {
+            detectHint.innerHTML = '⚠️ 请先输入代码，再点「优化代码」。';
+            return;
+        }
+        var res = normalizeCode(original);
+        lastBeforeOptimize = original;
+        codeInput.value = res.code;
+        updateLines();
+        clearActive();
+        optimizeBar.style.display = 'flex';
+        if (!res.changes.length) {
+            optimizeBar.innerHTML = '<span>✨ 代码格式已规范，无需调整，<b>代码含义未作任何改动</b></span>';
+        } else {
+            optimizeBar.innerHTML = '<span>✅ 已优化 ' + res.changes.length + ' 项：' + esc(res.changes.join('、')) +
+                '；<b>只调整书写格式，未改变代码含义</b></span>' +
+                '<button class="undo-btn" id="undoBtn">↩ 撤销</button>';
+            document.getElementById('undoBtn').onclick = function () {
+                if (lastBeforeOptimize == null) return;
+                codeInput.value = lastBeforeOptimize;
+                hideOptimizeBar();
+                updateLines();
+                detectHint.innerHTML = '↩ 已恢复优化前的代码，可继续编辑或重新生成解析。';
+            };
+        }
+        genBtn.click();
     };
 
     clearBtn.onclick = function () {
         stopAuto();
         current = null; idx = 0;
         codeInput.value = '';
+        hideOptimizeBar();
         updateLines();
         clearActive();
         vizHeading.textContent = '—';
         vizSub.textContent = '等待生成';
         vizBody.innerHTML = '<div class="empty-viz"><div class="big">🧭</div>输入代码并点击「生成解析」，<br>这里会逐步演示代码执行过程</div>';
-        detectHint.innerHTML = '💡 也可以直接粘贴自己的代码，系统会识别常见算法模式；识别不出时会自动做逐行解析。';
+        detectHint.innerHTML = '💡 手动输入时若用了全角标点、漏分号或格式较乱，可先点「优化代码」整理格式（只改书写、不改含义），再生成解析。';
     };
 
     document.addEventListener('keydown', function (e) {
