@@ -72,11 +72,20 @@
 
     /* 左侧编辑区 */
     .editor { padding: 18px 20px 20px; }
-    .examples { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px; }
-    .ex-btn { cursor:pointer; font-size:11.5px; padding:7px 12px; border-radius:999px; color:#cbd5e1;
+    .example-picker { margin-bottom:14px; }
+    .picker-label { display:flex; align-items:center; justify-content:space-between; font-size:11px; color:rgba(148,163,184,.8); margin-bottom:8px; }
+    .picker-tip { font-size:10px; color:#a78bfa; padding:2px 8px; border-radius:999px; background:rgba(139,92,246,.12); border:1px solid rgba(139,92,246,.25); }
+    .examples { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:9px; }
+    .ex-btn { cursor:pointer; font-size:11.5px; padding:6px 11px; border-radius:999px; color:#cbd5e1;
         background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.12); transition:all .2s; }
     .ex-btn:hover { color:#fff; border-color:rgba(139,92,246,.5); background:rgba(139,92,246,.14); }
     .ex-btn.active { color:#06121f; font-weight:600; background:linear-gradient(135deg,#22d3ee,#8b5cf6); border-color:transparent; }
+    .sub-examples { display:flex; flex-wrap:wrap; gap:6px; padding:9px 11px; border-radius:12px;
+        background:rgba(139,92,246,.07); border:1px solid rgba(139,92,246,.18); }
+    .sub-ex-btn { cursor:pointer; font-size:11px; padding:6px 11px; border-radius:8px; color:#cbd5e1;
+        background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.10); transition:all .2s; }
+    .sub-ex-btn:hover { color:#fff; border-color:rgba(34,211,238,.45); background:rgba(34,211,238,.12); }
+    .sub-ex-btn.active { color:#67e8f9; font-weight:600; background:rgba(34,211,238,.14); border-color:rgba(34,211,238,.45); }
     .code-label { font-size:11px; color:rgba(148,163,184,.75); margin-bottom:7px; display:flex; justify-content:space-between; }
     textarea { width:100%; height:330px; resize:vertical; outline:none; padding:15px 16px; border-radius:14px; font-size:12.5px; line-height:1.7;
         font-family:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace; color:#dbeafe;
@@ -153,7 +162,7 @@
     <section class="hero">
         <span class="badge">STEP BY STEP · 看懂难代码</span>
         <h1>把代码拆成一步步的动画</h1>
-        <p>粘贴一段难理解的 C 代码，点「生成解析」，就能像演示一样看到节点、指针和变量如何一步步变化。支持链表逆置、指针交换、递归、数组遍历与 <b>数组下标访问</b>；其中 <code>a[2]+a[3]</code> 会从逻辑数组和内存地址两个维度对照演示，点「下一步」逐帧看懂 <code>&amp;a[i] = 基址 + i × 元素字节数</code>。</p>
+        <p>粘贴一段 C 代码，点「生成解析」，就能像演示一样看到变量、指针和流程如何一步步变化。从<b>基础语法</b>（变量声明、类型、字节、表达式求值）到<b>条件分支</b>、<b>循环结构</b>，再到递归、链表逆置、指针交换、数组遍历；<code>a[2]+a[3]</code> 还会从逻辑数组和内存地址两个维度对照演示。点「下一步」逐帧观察，配合代码高亮真正看懂每一行。</p>
     </section>
 
     <div class="workspace">
@@ -161,7 +170,11 @@
         <section class="panel">
             <div class="panel-head"><h2>✏️ 输入代码</h2><span class="sub">支持 C 语言</span></div>
             <div class="editor">
-                <div class="examples" id="examples"></div>
+                <div class="example-picker">
+                    <div class="picker-label"><span>📌 选择示例模式</span><span class="picker-tip">8 类 × 3 例</span></div>
+                    <div class="examples" id="examples"></div>
+                    <div class="sub-examples" id="subExamples"></div>
+                </div>
                 <div class="code-label"><span>你的代码</span><span id="codeLines">0 行</span></div>
                 <textarea id="codeInput" spellcheck="false" placeholder="在这里粘贴 C 代码，例如链表逆置…"></textarea>
                 <div class="editor-actions">
